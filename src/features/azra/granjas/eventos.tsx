@@ -136,6 +136,7 @@ export function SeccionEventos({
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [publication, setPublication] = useState<{ event: EventoVista; confirmation: string } | null>(null);
+  const [portada, setPortada] = useState<{ event: EventoVista; confirmation: string } | null>(null);
   const [editando, setEditando] = useState<{ evento: EventoVista; form: Formulario } | null>(null);
   const [descartando, setDescartando] = useState<{ evento: EventoVista; motivo: string } | null>(
     null,
@@ -1336,6 +1337,17 @@ export function SeccionEventos({
                     {g("ev_enviarSpotmi")}
                   </button>
                 )}
+                {e.spotmiEstado === "aceptado" && e.spotmiClave?.startsWith("ezra-publicar-") && (
+                  <button
+                    className="ep-boton"
+                    disabled={ocupado || !datos.spotmiPublicacion}
+                    title={datos.spotmiPublicacion ? undefined : g("ev_publicacionNoHabilitada")}
+                    onClick={() => { setAbierto(null); setPortada({ event: e, confirmation: "" }); }}
+                  >
+                    <Send size={15} />
+                    {g("ev_portadaSpotmi")}
+                  </button>
+                )}
                 {e.spotmiPropuestaId && (
                   <button
                     className="ep-boton"
@@ -1546,6 +1558,27 @@ export function SeccionEventos({
               <input value={publication.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPublication({ ...publication, confirmation: e.target.value })} />
             </label>
             <button className="ep-boton ep-primario" type="submit" disabled={ocupado || publication.confirmation !== "PUBLICAR"}>{g("ev_publicarSpotmi")}</button>
+          </form>
+        )}
+      </Modal>
+      <Modal open={Boolean(portada)} onClose={() => { if (!ocupado) setPortada(null); }} label={g("ev_portadaSpotmi")} className="ep-modal">
+        {portada && (
+          <form className="eg-guia" onSubmit={async (event) => {
+            event.preventDefault();
+            await accion({ accion: "portada_spotmi", id: portada.event.id, confirmation: portada.confirmation }, g("ev_portadaEnviada"));
+            setPortada(null);
+          }}>
+            <h2>{g("ev_portadaSpotmi")}</h2>
+            <p>{g("ev_portadaAviso")}</p>
+            <strong>{portada.event.titulo}</strong>
+            {portada.event.imagenMedioId && portada.event.imagenConfirmada && portada.event.imagenTipo !== "ia"
+              ? <img src={`/api/granjas/medios/${portada.event.imagenMedioId}`} alt={portada.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
+              : <p>{g("ev_portadaSinImagen")}</p>}
+            <p>{portada.event.imagenPermiso}</p>
+            <label>{g("ev_portadaConfirmar")}
+              <input value={portada.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPortada({ ...portada, confirmation: e.target.value })} />
+            </label>
+            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || portada.confirmation !== "PORTADA" || !portada.event.imagenConfirmada}>{g("ev_portadaSpotmi")}</button>
           </form>
         )}
       </Modal>

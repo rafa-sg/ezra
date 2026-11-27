@@ -35,7 +35,7 @@ import { estadoImagenesAstra, estadoImagenesIA, generarReferencia, ponerReferenc
 import { promptImagenEvento, revisarPrompt, textoParaModelo } from "@/lib/granjas/prompt-imagen";
 import { importarEventos, MAX_IMPORTAR } from "@/lib/granjas/importar";
 import { actualizarPropuestasPendientes, consultarEstadoSpotmi, enviarEventoASpotmi, spotmiPuedeProponer } from "@/lib/granjas/spotmi-propuestas";
-import { publishEventToSpotmi, spotmiPuedePublicar } from "@/lib/granjas/spotmi-publicacion";
+import { addCoverToSpotmi, publishEventToSpotmi, spotmiPuedePublicar } from "@/lib/granjas/spotmi-publicacion";
 import { descargarSegura, type MaterialFuente } from "@/lib/granjas/fuentes";
 import { guardarMedio } from "@/lib/granjas/medios";
 import { diaLocal, diaValido } from "@/lib/granjas/tiempo";
@@ -90,6 +90,7 @@ const accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("confianza_dominios"), dominios: confianzaDominiosSchema }),
   z.object({ accion: z.literal("enviar_spotmi"), id }),
   z.object({ accion: z.literal("publicar_spotmi"), id, revision, confirmation: z.literal("PUBLICAR") }),
+  z.object({ accion: z.literal("portada_spotmi"), id, confirmation: z.literal("PORTADA") }),
   z.object({ accion: z.literal("consultar_spotmi"), id: id.optional() }),
 ]);
 const dia = z.string().refine(diaValido).nullable();
@@ -164,6 +165,10 @@ export async function POST(request: Request) {
     if (a.accion === "publicar_spotmi") {
       const { usuario } = await propietario();
       return Response.json({ evento: await publishEventToSpotmi(a.id, { revision: a.revision, confirmation: a.confirmation, actor: usuario }) });
+    }
+    if (a.accion === "portada_spotmi") {
+      const { usuario } = await propietario();
+      return Response.json({ evento: await addCoverToSpotmi(a.id, { confirmation: a.confirmation, actor: usuario }) });
     }
     if (a.accion === "aprobar") return Response.json({ evento: aprobarEvento(a.id, a.revision) });
     if (a.accion === "descartar") return Response.json({ evento: descartarEvento(a.id, a.revision, a.motivo) });

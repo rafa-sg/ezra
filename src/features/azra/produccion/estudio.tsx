@@ -187,7 +187,7 @@ export function EstudioProduccion({
   const g = useCallback((clave: string) => t(`g_${clave}` as MessageKey), [t]);
   const [seccion, setSeccion] = useState<Seccion>(() => accesible(seccionDe(initialSection)) ?? primera);
   // Granjas: la oficina, la configuración de siempre o la pantalla de un trabajador.
-  const [vistaGranjas, setVistaGranjas] = useState<"oficina" | "configurar" | { clase: Clase; nombre: string }>("oficina");
+  const [vistaGranjas, setVistaGranjas] = useState<"oficina" | "configurar" | { granja: string } | { clase: Clase; nombre: string }>("oficina");
   // % del día para la píldora del menú (se recalcula con cada cambio que refresca el Inicio).
   // Contadores de la barra lateral (solo cuando aportan): eventos nuevos por revisar.
   const [resumenInicio, setResumenInicio] = useState<ResumenInicio | null>(null);
@@ -395,6 +395,8 @@ export function EstudioProduccion({
     if (`${window.location.pathname}${window.location.search}` !== url)
       window.history.pushState({ seccion: nueva }, "", url);
     setSeccion(nueva);
+    // Volver a Granjas desde el menú siempre abre la oficina.
+    if (nueva === "granjas") setVistaGranjas("oficina");
     setAviso("");
     // Si Configuración ya está abierta, que lea el apartado nuevo de la dirección.
     if (nueva === "ajustes") window.dispatchEvent(new Event("ezra:ajuste"));
@@ -994,6 +996,16 @@ export function EstudioProduccion({
                   ejecutandoId={ejecutandoId}
                   onEntrar={(clase, nombre) => setVistaGranjas({ clase, nombre })}
                   onConfigurar={() => setVistaGranjas("configurar")}
+                  onConfigurarGranja={(granja) => setVistaGranjas({ granja })}
+                />
+              ) : "granja" in vistaGranjas ? (
+                <SeccionGranjas
+                  key={vistaGranjas.granja}
+                  g={g}
+                  tr={tr}
+                  fecha={fecha}
+                  inicial={vistaGranjas.granja}
+                  onCerrar={() => setVistaGranjas("oficina")}
                 />
               ) : (
                 <PantallaTrabajador

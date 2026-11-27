@@ -2440,5 +2440,10 @@
   "ac_act2Estado": "En tu revisión",
   "ez_almacenamiento": "Almacenamiento",
   "ez_almacenamientoAyuda": "Lo que guardan las granjas, en una carpeta por granja.",
-  "ez_enc_porGranja": "Por granja"
+  "ez_enc_porGranja": "Por granja",
+  "g_ev_portadaSpotmi": "Agregar portada en Spotmi",
+  "g_ev_portadaEnviada": "Portada agregada en Spotmi",
+  "g_ev_portadaAviso": "La imagen se sube a Spotmi y se pone como portada de este evento ya publicado. Sólo cambia la imagen; si el evento ya tiene portada en Spotmi, no se reemplaza.",
+  "g_ev_portadaSinImagen": "Este evento no tiene una imagen con permiso confirmado. Confírmala primero en el evento.",
+  "g_ev_portadaConfirmar": "Escribe PORTADA para autorizar esta imagen"
 }

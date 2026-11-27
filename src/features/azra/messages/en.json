@@ -2440,5 +2440,10 @@
   "ac_act2Estado": "In your review",
   "ez_almacenamiento": "Storage",
   "ez_almacenamientoAyuda": "What your farms save, one folder per farm.",
-  "ez_enc_porGranja": "By farm"
+  "ez_enc_porGranja": "By farm",
+  "g_ev_portadaSpotmi": "Add cover on Spotmi",
+  "g_ev_portadaEnviada": "Cover added on Spotmi",
+  "g_ev_portadaAviso": "The image is uploaded to Spotmi and set as the cover of this already published event. Only the image changes; an existing cover on Spotmi is never replaced.",
+  "g_ev_portadaSinImagen": "This event has no image with confirmed permission. Confirm it in the event first.",
+  "g_ev_portadaConfirmar": "Type PORTADA to authorize this image"
 }

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRef, useCallback, useEffect, useMemo, useState } from "react";
 import { useVisiblePolling } from "../use-visible-polling";
 import {
   Plus,
@@ -48,13 +48,19 @@ export function SeccionGranjas({
   g,
   tr,
   fecha,
+  inicial = null,
+  onCerrar,
 }: {
   g: (clave: string) => string;
   tr: (clave: string) => string;
   fecha: (iso: string) => string;
+  /** Abre directamente esta granja (desde la oficina). */
+  inicial?: string | null;
+  /** Al cerrar la granja vuelve a quien la abrió (la oficina) en lugar de mostrar el listado anterior. */
+  onCerrar?: () => void;
 }) {
   const [resumen, setResumen] = useState<Resumen | null>(null);
-  const [abierta, setAbierta] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(inicial);
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [grafo, setGrafo] = useState<Grafo | null>(null);
   const [nombre, setNombre] = useState("");
@@ -187,6 +193,15 @@ export function SeccionGranjas({
     setGrafo(null);
     await cargarDetalle(id, true);
   }
+  const abrirInicial = useRef(inicial);
+  useEffect(() => {
+    if (!abrirInicial.current) return;
+    const id = abrirInicial.current;
+    abrirInicial.current = null;
+    void abrir(id);
+    // Solo al montar: la oficina pide abrir una granja concreta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   async function crearDesde(cuerpo: object) {
     const r = await ejecutar(
       () => pedir<{ granja: { id: string } }>("/api/granjas", cuerpo),
@@ -524,7 +539,9 @@ export function SeccionGranjas({
           onClick={() =>
             modificado && !window.confirm(g("salirSinGuardar"))
               ? null
-              : (setAbierta(null), void cargarResumen())
+              : onCerrar
+                ? onCerrar()
+                : (setAbierta(null), void cargarResumen())
           }
         >
           <ArrowLeft size={16} />

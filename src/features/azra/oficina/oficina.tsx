@@ -113,11 +113,13 @@ export function Oficina({
   ejecutandoId,
   onEntrar,
   onConfigurar,
+  onConfigurarGranja,
 }: {
   encargos: Encargo[];
   ejecutandoId: string | null;
   onEntrar: (clase: Clase, nombre: string) => void;
   onConfigurar: () => void;
+  onConfigurarGranja: (id: string) => void;
 }) {
   const [granjas, setGranjas] = useState<Granja[] | null>(null);
   const [error, setError] = useState("");
@@ -145,7 +147,7 @@ export function Oficina({
       <div className="of-oficina-barra">
         <p>Cada granja es una sala con su propio estilo. Los ves desde atrás del monitor: ahí tienen pegados sus post-its de Encargos.</p>
         <button type="button" className="of-boton of-boton-claro" onClick={onConfigurar}>
-          Configurar granjas
+          Crear o importar granjas
         </button>
       </div>
       {repetidas > 0 && (
@@ -174,6 +176,9 @@ export function Oficina({
                 <p>{info.descripcion}</p>
               </div>
               <span className="of-setup">Setup: {{ gamerMorado: "edición gamer", gamerCian: "gamer cian", clasico: "clásico", creativo: "creativo" }[info.tema]}</span>
+              <button type="button" className="of-boton of-boton-claro" onClick={() => onConfigurarGranja(g.id)}>
+                Configurar
+              </button>
               <button type="button" className="of-boton" onClick={() => onEntrar(clase, g.nombre)}>
                 Entrar
               </button>
