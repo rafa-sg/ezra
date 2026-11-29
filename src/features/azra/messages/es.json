@@ -2450,7 +2450,7 @@
   "g_ev_borrarVencidosAviso": "Se borran de Ezra los eventos que ya pasaron. Se conservan los enviados a Spotmi y los que tienen post de Instagram. Antes se guarda una copia de respaldo de la base; el borrado no se puede deshacer desde aquí.",
   "g_ev_borrarVencidosConfirmar": "Escribe BORRAR para confirmar",
   "g_ev_vencidosBorrados": "Eventos vencidos borrados (copia de respaldo guardada)",
-  "g_ev_ia_loteAstra": "Gemini no tiene facturación para imágenes: el lote las generará con Astra (Codex con ChatGPT) usando el prompt de cada evento. Cuenta para el límite diario y los intentos IA del mes.",
+  "g_ev_ia_loteAstra": "Gemini no tiene facturación para imágenes: el lote las generará con Astra (Codex con ChatGPT) usando el prompt de cada evento. Usa tu plan de ChatGPT; no cuenta para los intentos IA del estudio.",
   "g_ev_iaPortadaTitulo": "⚠️ Imagen generada por IA",
   "g_ev_iaPortadaAviso": "Esta portada no es el afiche oficial: Ezrá la generó con IA a partir del prompt del evento. En Spotmi se añadirá a la descripción: «Imagen ilustrativa generada con IA; no es el afiche oficial del evento.» Revísala: no debe tener texto falso, logos ni personas reconocibles.",
   "g_ev_iaPortadaAcepto": "Entiendo que es una imagen generada por IA y quiero usarla como portada",

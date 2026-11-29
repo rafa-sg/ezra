@@ -625,35 +625,6 @@ export function SeccionEventos({
               {g("ev_mostrarVencidos")} ({expiredCount})
             </label>
             <small>{g("ev_historialAyuda")}</small>
-            {expiredCount > 0 &&
-              (borrarVencidos === null ? (
-                <button type="button" className="ep-boton eg-peligro" disabled={ocupado} onClick={() => setBorrarVencidos("")}>
-                  {g("ev_borrarVencidos")} ({expiredCount})
-                </button>
-              ) : (
-                <div className="ev-borrar-vencidos">
-                  <p>{g("ev_borrarVencidosAviso")}</p>
-                  <label className="eg-campo">
-                    {g("ev_borrarVencidosConfirmar")}
-                    <input value={borrarVencidos} autoComplete="off" disabled={ocupado} onChange={(e) => setBorrarVencidos(e.target.value)} />
-                  </label>
-                  <span className="ev-acciones">
-                    <button
-                      type="button"
-                      className="ep-boton eg-peligro"
-                      disabled={ocupado || borrarVencidos !== "BORRAR"}
-                      onClick={async () => {
-                        if (await accion({ accion: "borrar_vencidos", confirmation: "BORRAR" }, g("ev_vencidosBorrados"))) setBorrarVencidos(null);
-                      }}
-                    >
-                      {g("ev_borrarVencidos")}
-                    </button>
-                    <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setBorrarVencidos(null)}>
-                      {g("ev_cancelar")}
-                    </button>
-                  </span>
-                </div>
-              ))}
             <label className="eg-campo">
               {g("ev_desde")}
               <input
@@ -749,6 +720,35 @@ export function SeccionEventos({
                 {g("ev_traerSpotmi")}
               </button>
             )}
+            {expiredCount > 0 &&
+              (borrarVencidos === null ? (
+                <button type="button" className="ep-boton eg-peligro" disabled={ocupado} onClick={() => setBorrarVencidos("")}>
+                  {g("ev_borrarVencidos")} ({expiredCount})
+                </button>
+              ) : (
+                <div className="ev-borrar-vencidos ev-ia-nota">
+                  <p>{g("ev_borrarVencidosAviso")}</p>
+                  <label className="eg-campo">
+                    {g("ev_borrarVencidosConfirmar")}
+                    <input value={borrarVencidos} autoComplete="off" disabled={ocupado} onChange={(e) => setBorrarVencidos(e.target.value)} />
+                  </label>
+                  <span className="ev-acciones">
+                    <button
+                      type="button"
+                      className="ep-boton eg-peligro"
+                      disabled={ocupado || borrarVencidos !== "BORRAR"}
+                      onClick={async () => {
+                        if (await accion({ accion: "borrar_vencidos", confirmation: "BORRAR" }, g("ev_vencidosBorrados"))) setBorrarVencidos(null);
+                      }}
+                    >
+                      {g("ev_borrarVencidos")}
+                    </button>
+                    <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setBorrarVencidos(null)}>
+                      {g("ev_cancelar")}
+                    </button>
+                  </span>
+                </div>
+              ))}
             {/* Sin Gemini con facturación, el lote genera con Astra (Codex) usando el mismo prompt. */}
             {(() => {
               const conGemini = datos.imagenesIA.activa && !datos.imagenesIA.aviso;

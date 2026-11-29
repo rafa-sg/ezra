@@ -2450,7 +2450,7 @@
   "g_ev_borrarVencidosAviso": "Past events are deleted from Ezra. Events sent to Spotmi or with an Instagram post are kept. A backup copy of the database is saved first; this cannot be undone from here.",
   "g_ev_borrarVencidosConfirmar": "Type BORRAR to confirm",
   "g_ev_vencidosBorrados": "Past events deleted (backup saved)",
-  "g_ev_ia_loteAstra": "Gemini has no image billing: the batch will generate them with Astra (Codex with ChatGPT) using each event's prompt. It counts toward the daily limit and the monthly AI attempts.",
+  "g_ev_ia_loteAstra": "Gemini has no image billing: the batch will generate them with Astra (Codex with ChatGPT) using each event's prompt. It uses your ChatGPT plan, not the studio's AI attempts.",
   "g_ev_iaPortadaTitulo": "⚠️ AI-generated image",
   "g_ev_iaPortadaAviso": "This cover is not the official poster: Ezrá generated it with AI from the event prompt. Spotmi's description will include: “Imagen ilustrativa generada con IA; no es el afiche oficial del evento.” Review it: it must not contain fake text, logos or recognizable people.",
   "g_ev_iaPortadaAcepto": "I understand this is an AI-generated image and want to use it as the cover",
