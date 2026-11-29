@@ -30,5 +30,6 @@ test("el corte por día funciona al cambiar de mes o año y respeta el cierre de
   assert.equal(expiredInInbox({ fecha: "2026-12-31" }, "2027-01-01"), true);
   assert.equal(expiredInInbox({ fecha: "2027-01-01" }, "2027-01-01"), false);
   assert.equal(expiredInInbox({ fecha: "2024-02-28" }, "2024-03-01"), true);
-  assert.equal(expiredInInbox({ fecha: "2026-12-01", fechaFin: "2026-12-31" }, "2027-01-01"), false);
+  assert.equal(expiredInInbox({ fecha: "2026-12-01", fechaFin: "2027-01-01" }, "2027-01-01"), false, "un evento largo sigue visible su último día");
+  assert.equal(expiredInInbox({ fecha: "2026-12-01", fechaFin: "2026-12-31" }, "2027-01-01"), true);
 });
