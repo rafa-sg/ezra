@@ -135,8 +135,8 @@ export function SeccionEventos({
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const [publication, setPublication] = useState<{ event: EventoVista; confirmation: string } | null>(null);
-  const [portada, setPortada] = useState<{ event: EventoVista; confirmation: string } | null>(null);
+  const [publication, setPublication] = useState<{ event: EventoVista; confirmation: string; aceptarIA: boolean } | null>(null);
+  const [portada, setPortada] = useState<{ event: EventoVista; confirmation: string; aceptarIA: boolean } | null>(null);
   const [borrarVencidos, setBorrarVencidos] = useState<string | null>(null);
   const [editando, setEditando] = useState<{ evento: EventoVista; form: Formulario } | null>(null);
   const [descartando, setDescartando] = useState<{ evento: EventoVista; motivo: string } | null>(
@@ -727,24 +727,29 @@ export function SeccionEventos({
               <Imagen size={15} />
               {g("ev_img_completar")} ({datos.sinImagen.length})
             </button>
-            <label
-              className="eg-check"
-              title={datos.imagenesIA.activa ? g("ev_ia_loteAyuda") : datos.imagenesIA.motivo}
-            >
-              <input
-                type="checkbox"
-                checked={conIA && datos.imagenesIA.activa}
-                disabled={!datos.imagenesIA.activa}
-                onChange={(e) => setConIA(e.target.checked)}
-              />
-              {g("ev_ia_lote")} ({datos.imagenesIA.hoy}/{datos.imagenesIA.limite})
-            </label>
-            {/* El motivo de Gemini va junto a su acción, no como aviso permanente arriba. */}
-            {(datos.imagenesIA.aviso || !datos.imagenesIA.activa) && (
-              <p className="ev-ia-nota">
-                {g("ev_ia_titulo")}: {datos.imagenesIA.aviso || datos.imagenesIA.motivo}
-              </p>
-            )}
+            {/* Sin Gemini con facturación, el lote genera con Astra (Codex) usando el mismo prompt. */}
+            {(() => {
+              const conGemini = datos.imagenesIA.activa && !datos.imagenesIA.aviso;
+              const motor = conGemini ? datos.imagenesIA : datos.imagenesAstra;
+              return (
+                <>
+                  <label className="eg-check" title={motor.activa ? g("ev_ia_loteAyuda") : motor.motivo}>
+                    <input
+                      type="checkbox"
+                      checked={conIA && motor.activa}
+                      disabled={!motor.activa}
+                      onChange={(e) => setConIA(e.target.checked)}
+                    />
+                    {g("ev_ia_lote")} ({motor.hoy}/{motor.limite})
+                  </label>
+                  {!conGemini && (
+                    <p className="ev-ia-nota">
+                      {motor.activa ? g("ev_ia_loteAstra") : `${g("ev_ia_titulo")}: ${motor.motivo}`}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </>
         )}
         {datos.spotmi && (datos.conteo.propuesto ?? 0) > 0 && (
@@ -1348,7 +1353,7 @@ export function SeccionEventos({
                     className="ep-boton ep-primario"
                     disabled={ocupado || !datos.spotmiPublicacion}
                     title={datos.spotmiPublicacion ? undefined : g("ev_publicacionNoHabilitada")}
-                    onClick={() => { setAbierto(null); setPublication({ event: e, confirmation: "" }); }}
+                    onClick={() => { setAbierto(null); setPublication({ event: e, confirmation: "", aceptarIA: false }); }}
                   >
                     <Send size={15} />
                     {g("ev_publicarSpotmi")}
@@ -1372,7 +1377,7 @@ export function SeccionEventos({
                     className="ep-boton"
                     disabled={ocupado || !datos.spotmiPublicacion}
                     title={datos.spotmiPublicacion ? undefined : g("ev_publicacionNoHabilitada")}
-                    onClick={() => { setAbierto(null); setPortada({ event: e, confirmation: "" }); }}
+                    onClick={() => { setAbierto(null); setPortada({ event: e, confirmation: "", aceptarIA: false }); }}
                   >
                     <Send size={15} />
                     {g("ev_portadaSpotmi")}
@@ -1561,7 +1566,7 @@ export function SeccionEventos({
         {publication && (
           <form className="eg-guia" onSubmit={async (event) => {
             event.preventDefault();
-            await accion({ accion: "publicar_spotmi", id: publication.event.id, revision: publication.event.revision, confirmation: publication.confirmation }, g("ev_publicadoSpotmi"));
+            await accion({ accion: "publicar_spotmi", id: publication.event.id, revision: publication.event.revision, confirmation: publication.confirmation, aceptarIA: publication.aceptarIA }, g("ev_publicadoSpotmi"));
             // Un error también puede reservar una clave e incrementar la revisión.
             setPublication(null);
           }}>
@@ -1581,9 +1586,18 @@ export function SeccionEventos({
             {publication.event.boletosUrl && <a href={publication.event.boletosUrl} target="_blank" rel="noreferrer">{g("ev_boletos")}</a>}
             <p>{publication.event.descripcion}</p>
             <a href={publication.event.fuenteUrl} target="_blank" rel="noreferrer">{g("ev_fuente")}</a>
-            {publication.event.imagenMedioId && publication.event.imagenConfirmada && publication.event.imagenTipo !== "ia"
-              ? <img src={`/api/granjas/medios/${publication.event.imagenMedioId}`} alt={publication.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
-              : <p>{g("ev_publicacionSinPortada")}</p>}
+            {publication.event.imagenMedioId && publication.event.imagenTipo === "ia"
+              ? <AvisoPortadaIA
+                  medioId={publication.event.imagenMedioId}
+                  titulo={publication.event.titulo}
+                  aceptado={publication.aceptarIA}
+                  disabled={ocupado}
+                  onChange={(aceptarIA) => setPublication({ ...publication, aceptarIA })}
+                  g={g}
+                />
+              : publication.event.imagenMedioId && publication.event.imagenConfirmada
+                ? <img src={`/api/granjas/medios/${publication.event.imagenMedioId}`} alt={publication.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
+                : <p>{g("ev_publicacionSinPortada")}</p>}
             <label>{g("ev_publicacionConfirmar")}
               <input value={publication.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPublication({ ...publication, confirmation: e.target.value })} />
             </label>
@@ -1595,20 +1609,28 @@ export function SeccionEventos({
         {portada && (
           <form className="eg-guia" onSubmit={async (event) => {
             event.preventDefault();
-            await accion({ accion: "portada_spotmi", id: portada.event.id, confirmation: portada.confirmation }, g("ev_portadaEnviada"));
+            await accion({ accion: "portada_spotmi", id: portada.event.id, confirmation: portada.confirmation, aceptarIA: portada.aceptarIA }, g("ev_portadaEnviada"));
             setPortada(null);
           }}>
             <h2>{g("ev_portadaSpotmi")}</h2>
             <p>{g("ev_portadaAviso")}</p>
             <strong>{portada.event.titulo}</strong>
-            {portada.event.imagenMedioId && portada.event.imagenConfirmada && portada.event.imagenTipo !== "ia"
-              ? <img src={`/api/granjas/medios/${portada.event.imagenMedioId}`} alt={portada.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
-              : <p>{g("ev_portadaSinImagen")}</p>}
-            <p>{portada.event.imagenPermiso}</p>
+            {portada.event.imagenMedioId && portada.event.imagenTipo === "ia"
+              ? <AvisoPortadaIA
+                  medioId={portada.event.imagenMedioId}
+                  titulo={portada.event.titulo}
+                  aceptado={portada.aceptarIA}
+                  disabled={ocupado}
+                  onChange={(aceptarIA) => setPortada({ ...portada, aceptarIA })}
+                  g={g}
+                />
+              : portada.event.imagenMedioId && portada.event.imagenConfirmada
+                ? <><img src={`/api/granjas/medios/${portada.event.imagenMedioId}`} alt={portada.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} /><p>{portada.event.imagenPermiso}</p></>
+                : <p>{g("ev_portadaSinImagen")}</p>}
             <label>{g("ev_portadaConfirmar")}
               <input value={portada.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPortada({ ...portada, confirmation: e.target.value })} />
             </label>
-            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || portada.confirmation !== "PORTADA" || !portada.event.imagenConfirmada}>{g("ev_portadaSpotmi")}</button>
+            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || portada.confirmation !== "PORTADA" || (portada.event.imagenTipo === "ia" ? !portada.aceptarIA : !portada.event.imagenConfirmada)}>{g("ev_portadaSpotmi")}</button>
           </form>
         )}
       </Modal>
@@ -2052,5 +2074,28 @@ export function AgendaEventos({ g, locale }: { g: (clave: string) => string; loc
         </ol>
       )}
     </section>
+  );
+}
+
+/** Aviso obligatorio antes de usar una imagen generada con IA como portada pública en Spotmi. */
+function AvisoPortadaIA({ medioId, titulo, aceptado, disabled, onChange, g }: {
+  medioId: string;
+  titulo: string;
+  aceptado: boolean;
+  disabled: boolean;
+  onChange: (aceptado: boolean) => void;
+  g: (clave: string) => string;
+}) {
+  return (
+    <div className="ev-aviso-ia" role="alert">
+      <img src={`/api/granjas/medios/${medioId}`} alt={titulo} />
+      <strong>{g("ev_iaPortadaTitulo")}</strong>
+      <p>{g("ev_iaPortadaAviso")}</p>
+      <label className="eg-check">
+        <input type="checkbox" checked={aceptado} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+        {g("ev_iaPortadaAcepto")}
+      </label>
+      {!aceptado && <p className="ev-ia-nota">{g("ev_iaPortadaSinAceptar")}</p>}
+    </div>
   );
 }

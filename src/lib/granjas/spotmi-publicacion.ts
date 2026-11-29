@@ -13,23 +13,35 @@ export const spotmiPuedePublicar = () => {
   return c.capacidades.includes("publicar_eventos") && !c.configFaltante.length;
 };
 
-/** El hash incluye la portada y su permiso; nunca se envían referencias IA. */
-/** Portada que puede salir a Spotmi: confirmada, con permiso, nunca IA; JPEG, PNG o WebP de hasta 5 MB. */
-function portadaPublicable(event: Evento) {
-  const media = event.imagenMedioId && event.imagenConfirmada && event.imagenTipo !== "ia"
-    ? leerMedio(event.imagenMedioId) : null;
-  if (media && (media.generado || media.procedencia.origen === "ia"))
-    throw new WorkflowError("Una referencia IA no puede usarse como portada pública.", 422);
+/** Aviso que acompaña a una portada generada con IA: va en la descripción pública del evento. */
+export const AVISO_PORTADA_IA = "Imagen ilustrativa generada con IA; no es el afiche oficial del evento.";
+const PERMISO_IA = "Imagen ilustrativa generada con IA por Ezrá (sin derechos de terceros).";
+
+/**
+ * Portada que puede salir a Spotmi: JPEG, PNG o WebP de hasta 5 MB y
+ *  - una imagen oficial confirmada con permiso, o
+ *  - una referencia IA, sólo si el propietario aceptó el aviso (`aceptarIA`). Sin esa aceptación
+ *    el evento se publica sin portada. El hash incluye la portada, su permiso y si es IA.
+ */
+function portadaPublicable(event: Evento, opciones: { aceptarIA?: boolean } = {}) {
+  const ia = event.imagenTipo === "ia";
+  const media = !event.imagenMedioId ? null
+    : ia ? (opciones.aceptarIA ? leerMedio(event.imagenMedioId) : null)
+    : event.imagenConfirmada ? leerMedio(event.imagenMedioId) : null;
+  if (media && !ia && (media.generado || media.procedencia.origen === "ia"))
+    throw new WorkflowError("Esta imagen fue generada con IA: publícala aceptando el aviso de imagen IA.", 422);
+  const permiso = ia ? PERMISO_IA : event.imagenPermiso;
   const extension = media ? ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[media.mime] : null;
-  if (media && (!extension || media.bytes > 5 * 1024 * 1024 || !event.imagenPermiso.trim()))
+  if (media && (!extension || media.bytes > 5 * 1024 * 1024 || !permiso.trim()))
     throw new WorkflowError("La portada debe tener permiso confirmado y ser JPEG, PNG o WebP de hasta 5 MB.", 422);
-  return { media, extension: extension ?? null };
+  return { media, extension: extension ?? null, ia: Boolean(media && ia), permiso };
 }
-export function preparePublication(event: Evento) {
+export function preparePublication(event: Evento, opciones: { aceptarIA?: boolean } = {}) {
   const proposal = mapearPropuesta(event);
-  const { media, extension } = portadaPublicable(event);
+  const { media, extension, ia, permiso } = portadaPublicable(event, opciones);
+  if (ia) proposal.datos.descripcion = [proposal.datos.descripcion, AVISO_PORTADA_IA].filter(Boolean).join("\n\n").slice(0, 5000);
   const accountId = leerConexion("spotmi").identidad?.id;
-  const content = { ...proposal, cuenta: accountId, fecha_fin: event.fechaFin, portada: media ? { sha256: media.sha256, permiso: event.imagenPermiso } : null };
+  const content = { ...proposal, cuenta: accountId, fecha_fin: event.fechaFin, portada: media ? { sha256: media.sha256, permiso, ...(ia ? { ia: true } : {}) } : null };
   return { content, media, extension, key: `ezra-publicar-${event.id}-${sha256(canonico(content))}` };
 }
 
@@ -59,7 +71,7 @@ async function subirPortada(request: Solicitar, access: string, coverPath: strin
  */
 export async function addCoverToSpotmi(
   id: string,
-  authorization: { confirmation: string; actor: string },
+  authorization: { confirmation: string; actor: string; aceptarIA?: boolean },
   request: Solicitar = solicitarReal,
 ) {
   if (authorization.confirmation !== "PORTADA" || !authorization.actor)
@@ -73,12 +85,14 @@ export async function addCoverToSpotmi(
     throw new WorkflowError("Publica primero el evento en Spotmi; después puedes agregar su portada.", 409);
   if (event.estado !== "aprobado")
     throw new WorkflowError("Aprueba el evento (con su imagen confirmada) antes de enviar la portada.", 409);
-  const { media, extension } = portadaPublicable(event);
+  const { media, extension, ia, permiso } = portadaPublicable(event, { aceptarIA: authorization.aceptarIA });
   if (!media || !extension)
-    throw new WorkflowError("Confirma el permiso de la imagen en el evento antes de enviarla a Spotmi.", 422);
+    throw new WorkflowError(event.imagenTipo === "ia"
+      ? "Es una imagen generada con IA: acepta el aviso de imagen IA para enviarla."
+      : "Confirma el permiso de la imagen en el evento antes de enviarla a Spotmi.", 422);
   const propuesta = event.spotmiPropuestaId;
-  const key = `ezra-portada-${event.id}-${sha256(canonico({ propuesta, portada: media.sha256, permiso: event.imagenPermiso, cuenta: identity }))}`;
-  auditar("evento.spotmi.autorizar_portada", id, { actor: authorization.actor, huella: key });
+  const key = `ezra-portada-${event.id}-${sha256(canonico({ propuesta, portada: media.sha256, permiso, cuenta: identity, ...(ia ? { ia: true } : {}) }))}`;
+  auditar("evento.spotmi.autorizar_portada", id, { actor: authorization.actor, huella: key, ia });
   const bytes = await leerBytesMedio(media);
   const result = await conSesion(async (access) => {
     const estado = await rpc(request, access, "ezra_estado_propuesta", { propuesta });
@@ -96,7 +110,7 @@ export async function addCoverToSpotmi(
 
 export async function publishEventToSpotmi(
   id: string,
-  authorization: { revision: number; confirmation: string; actor: string },
+  authorization: { revision: number; confirmation: string; actor: string; aceptarIA?: boolean },
   request: Solicitar = solicitarReal,
 ) {
   if (authorization.confirmation !== "PUBLICAR" || !authorization.actor)
@@ -114,11 +128,11 @@ export async function publishEventToSpotmi(
       throw new WorkflowError("Este evento ya se envió a Spotmi. Consulta su estado; no se volverá a publicar.", 409);
     if (event.spotmiClave && !event.spotmiClave.startsWith("ezra-publicar-"))
       throw new WorkflowError("Hay una propuesta sin confirmar. Resuelve ese envío antes de publicar.", 409);
-    const result = preparePublication(event);
+    const result = preparePublication(event, { aceptarIA: authorization.aceptarIA });
     if (event.spotmiClave && event.spotmiClave !== result.key)
       throw new WorkflowError("La versión no coincide con la publicación iniciada.", 409);
     if (!event.spotmiClave) marcarSpotmi(id, { clave: result.key });
-    auditar("evento.spotmi.autorizar_publicacion", id, { actor: authorization.actor, revision: authorization.revision, huella: result.key });
+    auditar("evento.spotmi.autorizar_publicacion", id, { actor: authorization.actor, revision: authorization.revision, huella: result.key, portadaIA: Boolean(result.content.portada && "ia" in result.content.portada) });
     return result;
   });
   const bytes = prepared.media ? await leerBytesMedio(prepared.media) : null;

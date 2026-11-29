@@ -89,8 +89,9 @@ const accion = z.discriminatedUnion("accion", [
   // Confianza por dominio: tipo y puntos que el propietario fija para cada sitio.
   z.object({ accion: z.literal("confianza_dominios"), dominios: confianzaDominiosSchema }),
   z.object({ accion: z.literal("enviar_spotmi"), id }),
-  z.object({ accion: z.literal("publicar_spotmi"), id, revision, confirmation: z.literal("PUBLICAR") }),
-  z.object({ accion: z.literal("portada_spotmi"), id, confirmation: z.literal("PORTADA") }),
+  // `aceptarIA`: el propietario vio el aviso y acepta publicar la imagen generada con IA como portada.
+  z.object({ accion: z.literal("publicar_spotmi"), id, revision, confirmation: z.literal("PUBLICAR"), aceptarIA: z.boolean().default(false) }),
+  z.object({ accion: z.literal("portada_spotmi"), id, confirmation: z.literal("PORTADA"), aceptarIA: z.boolean().default(false) }),
   z.object({ accion: z.literal("borrar_vencidos"), confirmation: z.literal("BORRAR") }),
   z.object({ accion: z.literal("consultar_spotmi"), id: id.optional() }),
 ]);
@@ -165,7 +166,7 @@ export async function POST(request: Request) {
     const a = await cuerpo(request, accion, 600_000);
     if (a.accion === "publicar_spotmi") {
       const { usuario } = await propietario();
-      return Response.json({ evento: await publishEventToSpotmi(a.id, { revision: a.revision, confirmation: a.confirmation, actor: usuario }) });
+      return Response.json({ evento: await publishEventToSpotmi(a.id, { revision: a.revision, confirmation: a.confirmation, actor: usuario, aceptarIA: a.aceptarIA }) });
     }
     if (a.accion === "borrar_vencidos") {
       const { usuario } = await propietario();
@@ -173,7 +174,7 @@ export async function POST(request: Request) {
     }
     if (a.accion === "portada_spotmi") {
       const { usuario } = await propietario();
-      return Response.json({ evento: await addCoverToSpotmi(a.id, { confirmation: a.confirmation, actor: usuario }) });
+      return Response.json({ evento: await addCoverToSpotmi(a.id, { confirmation: a.confirmation, actor: usuario, aceptarIA: a.aceptarIA }) });
     }
     if (a.accion === "aprobar") return Response.json({ evento: aprobarEvento(a.id, a.revision) });
     if (a.accion === "descartar") return Response.json({ evento: descartarEvento(a.id, a.revision, a.motivo) });
@@ -208,7 +209,10 @@ export async function POST(request: Request) {
     if (a.accion === "completar_imagen") {
       const referenciaIA = a.ia
         ? async (x: string) => {
-            const r = await generarReferencia(x);
+            // Sin Gemini con facturación, la imagen la hace Astra (Codex con ChatGPT) con el mismo prompt.
+            const gemini = await estadoImagenesIA();
+            const proveedor = gemini.activa && !gemini.aviso ? "gemini" : "astra";
+            const r = await generarReferencia(x, { proveedor });
             return r.ok ? { ok: true as const, motivo: r.motivo } : { ok: false as const, motivo: r.motivo };
           }
         : null;

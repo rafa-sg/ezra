@@ -114,9 +114,30 @@ test("cambiar imagen invalida aprobación; sólo la portada confirmada viaja a l
   assert.match(String(request.body.portada_ruta), /^ezra\/10000000-0000-4000-8000-000000000001\/[a-f0-9]{64}\.png$/);
   assert.ok(calls.some((c) => c.url.endsWith(String(request.body.portada_ruta))));
   db.base().prepare("update medios set generado = 1 where id = ?").run(cover.id);
-  assert.throws(() => publishing.preparePublication(ready), /referencia IA/);
+  assert.throws(() => publishing.preparePublication(ready), /generada con IA/);
   const unconfirmed = { ...ready, imagenConfirmada: false };
   assert.equal(publishing.preparePublication(unconfirmed).media, null);
+});
+
+test("portada IA: sólo viaja si el propietario acepta el aviso, y la descripción lo dice", async () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=", "base64");
+  const generated = await media.guardarMedio(png, { nombre: "Referencia IA", procedencia: { origen: "ia", nota: "Prueba" }, licencia: "IA", generado: true });
+  const fresh = create("Festival con imagen IA");
+  events.ponerImagenFuente(fresh.id, generated.id, "", "Imagen de referencia generada con IA", { tipo: "ia", ia: { prompt: "p", negativo: "n", version: "v1", modelo: "prueba" } });
+  const withImage = events.leerEvento(fresh.id);
+  assert.equal(withImage.imagenTipo, "ia");
+  const ready = events.aprobarEvento(withImage.id, withImage.revision);
+  const without = publishing.preparePublication(ready);
+  assert.equal(without.media, null);
+  assert.doesNotMatch(without.content.datos.descripcion, /generada con IA/);
+  const withIA = publishing.preparePublication(ready, { aceptarIA: true });
+  assert.equal(withIA.media?.id, generated.id);
+  assert.match(withIA.content.datos.descripcion, /Imagen ilustrativa generada con IA/);
+  assert.notEqual(withIA.key, without.key);
+  const sent = await publishing.publishEventToSpotmi(ready.id, { ...auth(ready.revision), aceptarIA: true });
+  const request = calls.find((c) => c.body.clave === sent.spotmiClave)!;
+  assert.match(String(request.body.portada_ruta), /\.png$/);
+  assert.match(String((request.body.datos as { descripcion: string }).descripcion), /no es el afiche oficial/);
 });
 
 test("un envío a otro proyecto de Supabase (desarrollo) no bloquea publicar en la web real y queda en la auditoría", async () => {
