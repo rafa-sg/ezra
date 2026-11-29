@@ -301,6 +301,13 @@ export function SeccionEventos({
   const [searchReset, setSearchReset] = useState(0);
   const deferredSearch = useDeferredValue(busqueda);
   const detener = useRef(false);
+  // «Detener» corta también la petición en curso (no espera a que termine la imagen actual).
+  const cancelarLote = useRef<AbortController | null>(null);
+  function detenerLote() {
+    detener.current = true;
+    cancelarLote.current?.abort();
+    setLote((l) => (l ? { ...l, activo: false } : l));
+  }
   /** Recorre de a uno los eventos sin imagen: cada paso es una petición, así se ve el progreso y se puede detener. */
   async function completarImagenes(ids: string[]) {
     detener.current = false;
@@ -310,14 +317,16 @@ export function SeccionEventos({
       if (detener.current) break;
       let r: ResultadoImagen;
       try {
+        cancelarLote.current = new AbortController();
         r = (
           await pedir<{ resultado: ResultadoImagen }>("/api/granjas/eventos", {
             accion: "completar_imagen",
             id,
             ia: conIA,
-          })
+          }, { signal: cancelarLote.current.signal })
         ).resultado;
       } catch (e) {
+        if (detener.current) break;
         r = {
           id,
           titulo: datos?.eventos.find((x) => x.id === id)?.titulo ?? id,
@@ -340,9 +349,11 @@ export function SeccionEventos({
       const titulo = datos?.eventos.find((x) => x.id === id)?.titulo ?? id;
       let r: ResultadoImagen;
       try {
-        const respuesta = await pedir<{ resultado: { motivo: string } }>("/api/granjas/eventos", { accion: "generar_referencia", id, proveedor: "auto" });
+        cancelarLote.current = new AbortController();
+        const respuesta = await pedir<{ resultado: { motivo: string } }>("/api/granjas/eventos", { accion: "generar_referencia", id, proveedor: "auto" }, { signal: cancelarLote.current.signal });
         r = { id, titulo, estado: "ia", motivo: respuesta.resultado.motivo };
       } catch (e) {
+        if (detener.current) break;
         r = { id, titulo, estado: "sin_imagen", motivo: (e as Error).message };
       }
       setLote((l) => (l ? { ...l, hechos: [...l.hechos, r] } : l));
@@ -723,7 +734,7 @@ export function SeccionEventos({
           </div>
         </details>
         {lote?.activo ? (
-          <button className="ep-boton" onClick={() => (detener.current = true)}>
+          <button className="ep-boton" onClick={detenerLote}>
             <X size={15} />
             {g("ev_img_detener")}
           </button>
