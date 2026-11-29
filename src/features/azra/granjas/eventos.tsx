@@ -868,10 +868,15 @@ export function SeccionEventos({
         <div className="eg-bloque eg-lote" role="status" aria-live="polite">
           {lote.activo ? (
             <>
-              <strong>
+              <strong className="ev-lote-titulo">
+                <span className="ev-spinner" aria-hidden="true" />
                 {lote.ia ? g("ev_img_generando") : g("ev_img_buscando")} {Math.min(lote.hechos.length + 1, lote.total)} {lote.ia ? g("ev_img_de") : "/"} {lote.total}…
               </strong>
-              <progress max={lote.total} value={lote.hechos.length} />
+              <span className="ev-lote-barra">
+                <progress max={lote.total} value={lote.hechos.length} />
+                {/* La imagen en curso tarda 30–60 s: una onda muestra que sigue trabajando. */}
+                <span className="ev-lote-onda" aria-hidden="true" />
+              </span>
               {lote.ia && (
                 <span className="ev-ia-nota">
                   ✓ {lote.hechos.filter((h) => h.estado === "ia").length} {g("ev_img_generadas")}

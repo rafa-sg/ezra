@@ -479,3 +479,49 @@
 .azra .eg-lote progress {
   margin-top: 0;
 }
+
+/* Animación de carga del lote */
+.azra .ev-lote-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.azra .ev-spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, #7c5cff 25%, transparent);
+  border-top-color: #7c5cff;
+  animation: ev-girar 0.8s linear infinite;
+}
+.azra .ev-lote-barra {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.azra .ev-lote-barra progress {
+  display: block;
+  width: 100%;
+}
+.azra .ev-lote-onda {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(124, 92, 255, 0.45) 50%, transparent 100%);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: ev-onda 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes ev-girar {
+  to { transform: rotate(360deg); }
+}
+@keyframes ev-onda {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .azra .ev-spinner { animation-duration: 2.4s; }
+  .azra .ev-lote-onda { animation: none; opacity: 0.4; }
+}
