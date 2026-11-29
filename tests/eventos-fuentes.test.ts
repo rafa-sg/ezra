@@ -642,6 +642,7 @@ test("Astra (Codex simulado): toma la imagen de la sesión, entiende el límite 
   assert.match(errorDeCodex(`ERROR: {"message":"The 'gpt-6.2-astra' model is not supported when using Codex with a ChatGPT account.","code":"model_not_found"}`)!.message, /no tiene el modelo gpt-6.2-astra/);
   assert.ok(!args.join(" ").includes("--disable image_generation"), "la generación de imágenes queda encendida");
   assert.ok(args.join(" ").includes("--disable shell_tool"), "sin comandos");
+  assert.ok(!args.join(" ").includes("--disable code_mode_host"), "la herramienta de imágenes necesita code_mode_host");
   assert.match(errorDeCodex("ERROR: You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro) or try again at 12:07 PM.")!.message, /límite de uso de Codex; se libera a las 12:07 PM/);
   assert.equal(errorDeCodex("todo bien"), null);
   const carpeta = path.join(process.env.EZRA_DATA_DIR!, "codex-imagenes");

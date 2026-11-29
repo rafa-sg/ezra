@@ -24,7 +24,8 @@ const DESHABILITADAS = [
   "view_image",
   "skill_search",
   "memories",
-  "code_mode_host",
+  // code_mode_host queda encendido: en Codex 0.162 la herramienta de imágenes pasa por él
+  // («code-mode host is disabled»). Sigue sin comandos (shell_tool apagado) y con sandbox de solo lectura.
 ];
 /**
  * Modelo de Codex: por defecto el que Codex elige para tu cuenta de ChatGPT (forzar uno que tu plan
