@@ -2460,7 +2460,7 @@
   "g_ev_traerSpotmi": "Traer eventos de Spotmi",
   "g_ev_traerSpotmiAyuda": "Trae los eventos que ya están en la web de Spotmi para ponerles imagen e información completa. No borra ni duplica nada en la web.",
   "g_ev_traidosSpotmi": "{web} eventos en la web: {nuevos} nuevos en Ezrá y {enlazados} ya enlazados. Complétalos, apruébalos y usa «Actualizar en Spotmi».",
-  "g_ev_actualizarSpotmi": "Actualizar en Spotmi",
+  "g_ev_actualizarWeb": "Actualizar en Spotmi",
   "g_ev_actualizarSpotmiAyuda": "Reemplaza en la web la imagen y la información de este evento por la versión aprobada en Ezrá.",
   "g_ev_actualizarSpotmiAviso": "Se actualizará el mismo evento de la web (no se crea otro ni se borra): imagen, descripción, lugar, hora, precio, boletos y fecha de cierre. El título y la fecha no cambian. Una imagen que no subió Ezrá nunca se reemplaza.",
   "g_ev_actualizarAprobar": "Aprueba el evento antes de actualizarlo.",
@@ -2478,5 +2478,10 @@
   "g_ev_img_generadas": "generadas",
   "g_ev_img_fallaron": "fallaron",
   "g_ev_img_faltan": "por generar",
-  "g_ev_img_de": "de"
+  "g_ev_img_de": "de",
+  "g_ev_confirmarSegundo": "¿Seguro? Pulsa otra vez para confirmar.",
+  "g_ev_confirmarPublicar": "Sí, publicar en Spotmi",
+  "g_ev_confirmarActualizar": "Sí, actualizar en Spotmi",
+  "g_ev_confirmarPortada": "Sí, poner la portada",
+  "g_ev_confirmarBorrar": "Sí, borrar {n} eventos"
 }

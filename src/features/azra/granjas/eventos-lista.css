@@ -525,3 +525,149 @@
   .azra .ev-spinner { animation-duration: 2.4s; }
   .azra .ev-lote-onda { animation: none; opacity: 0.4; }
 }
+
+/* ── Bandeja de eventos: cabecera ordenada ── */
+.azra .eg-eventos {
+  display: grid;
+  gap: 14px;
+}
+/* Pestañas como control segmentado */
+.azra .eg-eventos .eg-pestanas {
+  display: inline-flex;
+  width: fit-content;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ep-superficie-2, #f2f4f7);
+}
+.azra .eg-eventos .eg-pestanas button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ep-suave, #475467);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--ez-transicion, 0.15s), color var(--ez-transicion, 0.15s);
+}
+.azra .eg-eventos .eg-pestanas button:hover {
+  color: var(--ep-texto, #101828);
+}
+.azra .eg-eventos .eg-pestanas button.eg-pestana-activa {
+  background: var(--ep-tarjeta, #fff);
+  color: var(--ep-texto, #101828);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12);
+}
+/* Barras como tarjetas */
+.azra .eg-eventos .ev-barra-filtros,
+.azra .eg-eventos .ev-barra-acciones {
+  align-items: flex-end;
+  padding: 14px 16px;
+  border: 1px solid var(--ep-borde, #e4e7ec);
+  border-radius: 16px;
+  background: var(--ep-tarjeta, #fff);
+}
+.azra .eg-eventos .ev-barra-acciones {
+  align-items: center;
+}
+/* Campos: etiqueta pequeña arriba, control de 40 px */
+.azra .eg-eventos .ev-barra .eg-campo {
+  display: grid;
+  gap: 4px;
+  color: var(--ep-suave, #475467);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.azra .eg-eventos .ev-barra input:not([type="checkbox"]),
+.azra .eg-eventos .ev-barra select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ep-borde, #e4e7ec);
+  border-radius: 10px;
+  background: var(--ep-tarjeta, #fff);
+  color: var(--ep-texto, #101828);
+  font-size: 14px;
+  font-weight: 400;
+}
+.azra .eg-eventos .ev-barra input:focus-visible,
+.azra .eg-eventos .ev-barra select:focus-visible {
+  outline: 2px solid var(--ez-violeta, #7c5cff);
+  outline-offset: 1px;
+}
+.azra .eg-eventos .ev-barra .ep-boton {
+  min-height: 40px;
+}
+/* Acciones: casilla alineada, cantidad compacta, borrar al final y nota abajo */
+.azra .eg-eventos .ev-barra-acciones .eg-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.azra .eg-eventos .ev-ia-cantidad {
+  padding: 3px 3px 3px 3px;
+  border-radius: 12px;
+  background: var(--ep-superficie-2, #f2f4f7);
+}
+.azra .eg-eventos .ev-ia-cantidad-campo {
+  display: inline-flex;
+  grid-auto-flow: column;
+  align-items: center;
+  padding-right: 6px;
+}
+.azra .eg-eventos .ev-ia-cantidad-campo input {
+  width: 76px;
+  min-height: 34px;
+}
+.azra .eg-eventos .ev-barra-acciones > .eg-peligro,
+.azra .eg-eventos .ev-barra-acciones > .ev-borrar-vencidos {
+  order: 8;
+  margin-left: auto;
+}
+.azra .eg-eventos .ev-barra-acciones > .ev-ia-nota {
+  order: 9;
+  padding-top: 8px;
+  border-top: 1px dashed var(--ep-borde, #e4e7ec);
+}
+/* Pie: conexión y conteo en una línea */
+.azra .eg-eventos .ev-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+@media (max-width: 640px) {
+  .azra .eg-eventos .ev-barra-acciones > .eg-peligro { margin-left: 0; }
+  .azra .eg-eventos .ev-pie { flex-wrap: wrap; }
+}
+
+/* Segunda confirmación: el botón armado se pone rojo y avisa */
+.azra .ev-boton-confirmar {
+  border-color: #b42318;
+  background: #d92d20;
+  color: #fff;
+  font-weight: 700;
+  animation: ev-latido 1.2s ease-in-out infinite;
+}
+.azra .ev-boton-confirmar:hover:not(:disabled) {
+  background: #b42318;
+}
+.azra .ev-confirmar-aviso {
+  margin: 0;
+  color: #b42318;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+@keyframes ev-latido {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 45, 32, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(217, 45, 32, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .azra .ev-boton-confirmar { animation: none; }
+}

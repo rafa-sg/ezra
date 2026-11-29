@@ -610,7 +610,7 @@ export function SeccionEventos({
         </p>
       )}
       {/* Barra de la bandeja: búsqueda, estado y orden a la vista; lo demás, plegado. */}
-      <div className="ev-barra" role="group" aria-label={g("ev_filtros")}>
+      <div className="ev-barra ev-barra-filtros" role="group" aria-label={g("ev_filtros")}>
         <label className="eg-campo ev-buscar">
           {g("ev_buscar")}
           <EventSearch
@@ -700,7 +700,7 @@ export function SeccionEventos({
           {g("ev_limpiar")}
         </button>
       </div>
-      <div className="ev-barra" role="group" aria-label={g("ev_acciones")}>
+      <div className="ev-barra ev-barra-acciones" role="group" aria-label={g("ev_acciones")}>
         <details className="ev-plegable">
           <summary>{g("ev_importarMenu")}</summary>
           <div className="ev-plegable-cuerpo">
@@ -797,20 +797,16 @@ export function SeccionEventos({
               ) : (
                 <div className="ev-borrar-vencidos ev-ia-nota">
                   <p>{g("ev_borrarVencidosAviso")}</p>
-                  <label className="eg-campo">
-                    {g("ev_borrarVencidosConfirmar")}
-                    <input value={borrarVencidos} autoComplete="off" disabled={ocupado} onChange={(e) => setBorrarVencidos(e.target.value)} />
-                  </label>
                   <span className="ev-acciones">
                     <button
                       type="button"
-                      className="ep-boton eg-peligro"
-                      disabled={ocupado || borrarVencidos !== "BORRAR"}
+                      className="ep-boton ev-boton-confirmar"
+                      disabled={ocupado}
                       onClick={async () => {
                         if (await accion({ accion: "borrar_vencidos", confirmation: "BORRAR" }, g("ev_vencidosBorrados"))) setBorrarVencidos(null);
                       }}
                     >
-                      {g("ev_borrarVencidos")}
+                      {g("ev_confirmarBorrar").replace("{n}", String(expiredCount))}
                     </button>
                     <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setBorrarVencidos(null)}>
                       {g("ev_cancelar")}
@@ -853,17 +849,20 @@ export function SeccionEventos({
             {g("ev_actualizarSpotmi")}
           </button>
         )}
-        <span
-          className={`ev-estado-spotmi ${datos.spotmi ? "ev-ok" : ""}`}
-          title={g(datos.spotmi ? "ev_spotmiConectado" : "ev_spotmiNoConectado")}
-        >
-          <i aria-hidden="true" />
-          {g(datos.spotmi ? "ev_spotmiCompacto_ok" : "ev_spotmiCompacto_no")}
-        </span>
       </div>
-      <p className="ev-resumen" role="status">
-        {visibles.length} {g("ev_deTotal")} {datos.eventos.length}
-      </p>
+      {/* Pie de la barra: conexión con Spotmi y cuántos eventos se ven. */}
+      <div className="ev-pie">
+          <span
+            className={`ev-estado-spotmi ${datos.spotmi ? "ev-ok" : ""}`}
+            title={g(datos.spotmi ? "ev_spotmiConectado" : "ev_spotmiNoConectado")}
+          >
+            <i aria-hidden="true" />
+            {g(datos.spotmi ? "ev_spotmiCompacto_ok" : "ev_spotmiCompacto_no")}
+          </span>
+        <p className="ev-resumen" role="status">
+          {visibles.length} {g("ev_deTotal")} {datos.eventos.length}
+        </p>
+      </div>
       {lote && (
         <div className="eg-bloque eg-lote" role="status" aria-live="polite">
           {lote.activo ? (
@@ -1485,7 +1484,7 @@ export function SeccionEventos({
                     onClick={() => { setAbierto(null); setActualizarWeb({ event: e, confirmation: "", aceptarIA: false }); }}
                   >
                     <Send size={15} />
-                    {g("ev_actualizarSpotmi")}
+                    {g("ev_actualizarWeb")}
                   </button>
                 )}
                 {e.spotmiEstado === "aceptado" && e.spotmiClave?.startsWith("ezra-publicar-") && (
@@ -1682,6 +1681,8 @@ export function SeccionEventos({
         {publication && (
           <form className="eg-guia" onSubmit={async (event) => {
             event.preventDefault();
+            // Segunda confirmación: el primer clic arma el botón, el segundo publica.
+            if (publication.confirmation !== "PUBLICAR") return setPublication({ ...publication, confirmation: "PUBLICAR" });
             await accion({ accion: "publicar_spotmi", id: publication.event.id, revision: publication.event.revision, confirmation: publication.confirmation, aceptarIA: publication.aceptarIA }, g("ev_publicadoSpotmi"));
             // Un error también puede reservar una clave e incrementar la revisión.
             setPublication(null);
@@ -1714,21 +1715,25 @@ export function SeccionEventos({
               : publication.event.imagenMedioId && publication.event.imagenConfirmada
                 ? <img src={`/api/granjas/medios/${publication.event.imagenMedioId}`} alt={publication.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
                 : <p>{g("ev_publicacionSinPortada")}</p>}
-            <label>{g("ev_publicacionConfirmar")}
-              <input value={publication.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPublication({ ...publication, confirmation: e.target.value })} />
-            </label>
-            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || publication.confirmation !== "PUBLICAR"}>{g("ev_publicarSpotmi")}</button>
+            {publication.confirmation === "PUBLICAR" && <p className="ev-confirmar-aviso" role="alert">{g("ev_confirmarSegundo")}</p>}
+            <span className="ev-acciones">
+              <button className={`ep-boton ${publication.confirmation === "PUBLICAR" ? "ev-boton-confirmar" : "ep-primario"}`} type="submit" disabled={ocupado}>
+                {publication.confirmation === "PUBLICAR" ? g("ev_confirmarPublicar") : g("ev_publicarSpotmi")}
+              </button>
+              {publication.confirmation === "PUBLICAR" && <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setPublication({ ...publication, confirmation: "" })}>{g("ev_cancelar")}</button>}
+            </span>
           </form>
         )}
       </Modal>
-      <Modal open={Boolean(actualizarWeb)} onClose={() => { if (!ocupado) setActualizarWeb(null); }} label={g("ev_actualizarSpotmi")} className="ep-modal">
+      <Modal open={Boolean(actualizarWeb)} onClose={() => { if (!ocupado) setActualizarWeb(null); }} label={g("ev_actualizarWeb")} className="ep-modal">
         {actualizarWeb && (
           <form className="eg-guia" onSubmit={async (event) => {
             event.preventDefault();
+            if (actualizarWeb.confirmation !== "ACTUALIZAR") return setActualizarWeb({ ...actualizarWeb, confirmation: "ACTUALIZAR" });
             if (await accion({ accion: "actualizar_spotmi", id: actualizarWeb.event.id, confirmation: actualizarWeb.confirmation, aceptarIA: actualizarWeb.aceptarIA }, g("ev_actualizadoSpotmi")))
               setActualizarWeb(null);
           }}>
-            <h2>{g("ev_actualizarSpotmi")}</h2>
+            <h2>{g("ev_actualizarWeb")}</h2>
             <p>{g("ev_actualizarSpotmiAviso")}</p>
             <strong>{actualizarWeb.event.titulo}</strong>
             <p>{actualizarWeb.event.fecha} {actualizarWeb.event.hora} · {actualizarWeb.event.lugar}</p>
@@ -1746,10 +1751,13 @@ export function SeccionEventos({
               : actualizarWeb.event.imagenMedioId && actualizarWeb.event.imagenConfirmada
                 ? <img src={`/api/granjas/medios/${actualizarWeb.event.imagenMedioId}`} alt={actualizarWeb.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
                 : <p>{g("ev_actualizarSinImagen")}</p>}
-            <label>{g("ev_actualizarConfirmar")}
-              <input value={actualizarWeb.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setActualizarWeb({ ...actualizarWeb, confirmation: e.target.value })} />
-            </label>
-            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || actualizarWeb.confirmation !== "ACTUALIZAR" || actualizarWeb.event.estado !== "aprobado"}>{g("ev_actualizarSpotmi")}</button>
+            {actualizarWeb.confirmation === "ACTUALIZAR" && <p className="ev-confirmar-aviso" role="alert">{g("ev_confirmarSegundo")}</p>}
+            <span className="ev-acciones">
+              <button className={`ep-boton ${actualizarWeb.confirmation === "ACTUALIZAR" ? "ev-boton-confirmar" : "ep-primario"}`} type="submit" disabled={ocupado || actualizarWeb.event.estado !== "aprobado"}>
+                {actualizarWeb.confirmation === "ACTUALIZAR" ? g("ev_confirmarActualizar") : g("ev_actualizarWeb")}
+              </button>
+              {actualizarWeb.confirmation === "ACTUALIZAR" && <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setActualizarWeb({ ...actualizarWeb, confirmation: "" })}>{g("ev_cancelar")}</button>}
+            </span>
           </form>
         )}
       </Modal>
@@ -1757,6 +1765,7 @@ export function SeccionEventos({
         {portada && (
           <form className="eg-guia" onSubmit={async (event) => {
             event.preventDefault();
+            if (portada.confirmation !== "PORTADA") return setPortada({ ...portada, confirmation: "PORTADA" });
             await accion({ accion: "portada_spotmi", id: portada.event.id, confirmation: portada.confirmation, aceptarIA: portada.aceptarIA }, g("ev_portadaEnviada"));
             setPortada(null);
           }}>
@@ -1775,10 +1784,13 @@ export function SeccionEventos({
               : portada.event.imagenMedioId && portada.event.imagenConfirmada
                 ? <><img src={`/api/granjas/medios/${portada.event.imagenMedioId}`} alt={portada.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} /><p>{portada.event.imagenPermiso}</p></>
                 : <p>{g("ev_portadaSinImagen")}</p>}
-            <label>{g("ev_portadaConfirmar")}
-              <input value={portada.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPortada({ ...portada, confirmation: e.target.value })} />
-            </label>
-            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || portada.confirmation !== "PORTADA" || (portada.event.imagenTipo === "ia" ? !portada.aceptarIA : !portada.event.imagenConfirmada)}>{g("ev_portadaSpotmi")}</button>
+            {portada.confirmation === "PORTADA" && <p className="ev-confirmar-aviso" role="alert">{g("ev_confirmarSegundo")}</p>}
+            <span className="ev-acciones">
+              <button className={`ep-boton ${portada.confirmation === "PORTADA" ? "ev-boton-confirmar" : "ep-primario"}`} type="submit" disabled={ocupado || (portada.event.imagenTipo === "ia" ? !portada.aceptarIA : !portada.event.imagenConfirmada)}>
+                {portada.confirmation === "PORTADA" ? g("ev_confirmarPortada") : g("ev_portadaSpotmi")}
+              </button>
+              {portada.confirmation === "PORTADA" && <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setPortada({ ...portada, confirmation: "" })}>{g("ev_cancelar")}</button>}
+            </span>
           </form>
         )}
       </Modal>
