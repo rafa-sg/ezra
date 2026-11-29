@@ -1,5 +1,13 @@
 # Estado y relevo
 
+## 2026-11-28 · Recuperación de lecturas detenidas
+
+- [ ] Commit solicitado: git add falló al crear .git/index.lock (Operation not permitted). Cambios conservados en archivos, sin commit nuevo; el entorno permite editar código pero mantiene .git en sólo lectura.
+- [x] Las lecturas de bandeja/ficha, carga del estudio, consumo y GET compartidos de Granjas se abortan tras 15 s, incluyendo la lectura del cuerpo. El estado inicial de Eventos ofrece error y Reintentar. No se reintentan automáticamente escrituras ni trabajos de IA.
+- [x] Sesión, preparación del cliente, perfil remoto y middleware tienen límite individual de 8 s; los fallos rechazan acceso con 503. El cliente Clerk se resuelve por solicitud; sólo se comparte la consulta backend del perfil verificado por ID, sin conservar perfiles resueltos ni permisos.
+- [x] Lint, tipos, 238 pruebas, build aislado y 9 integraciones aprobados. Regresiones cubren vencimiento, liberación/reintento, respuesta tardía, cancelación y demora del cuerpo.
+- [ ] Confirmar recuperación en la sesión real: Brave mostró Apps con datos, pero al cambiar a Eventos la dirección cambió sin actualizar el contenido accesible; tras recargar no se obtuvo contenido legible. No se declara recuperación visual ni reducción de latencia. El servidor habitual seguía escuchando en 127.0.0.1:3001 y respondió al documento sin sesión con 307 en 51 ms. No se reinició el proceso ni se editaron datos.
+
 ## 2026-11-27 · Producción aislada y latencia real del proveedor
 
 - [x] Dos recorridos de escritorio y uno móvil sobre el build de producción, 100 eventos de prueba y perfil simulado local. Máximo Event Timing 56 ms, sin tareas largas; rAF p95 34,2/34,2/34,6 ms, sin picos frente al reposo (p95 34,7 ms). El entorno también da ~30 Hz en reposo: no declarar 60/120 FPS nativos.

@@ -1,10 +1,12 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import { bindIdentity, readAccess, assignClient, type Account as AccessAccount } from "./access-store";
 import { WorkflowError } from "./workflow";
 import type { Equipo } from "./equipo/modelo";
 import { inFlight } from "./in-flight";
+import { withDeadline } from "./deadline";
 
-const readProfile = inFlight<string, Awaited<ReturnType<typeof currentUser>>>();
+type ClerkClient = Awaited<ReturnType<typeof clerkClient>>;
+const readProfile = inFlight<string, Awaited<ReturnType<ClerkClient["users"]["getUser"]>>>();
 
 /**
  * Sesión de Ezra. `admin` es una cuenta de administración (access.json), `client` un negocio del piloto (solo vista) y
@@ -20,13 +22,23 @@ export type Account = Omit<AccessAccount, "role" | "username" | "organizationId"
 
 export async function sessionAccount(mark?: (phase: string) => void): Promise<Account | null> {
   // Clerk verifies the session. No local cookie, browser role or email is trusted.
-  const { isAuthenticated, userId } = await auth();
+  let session: Awaited<ReturnType<typeof auth>>;
+  try {
+    session = await withDeadline(auth(), 8_000, "La sesión tardó demasiado en responder.");
+  } catch {
+    throw new WorkflowError("No se pudo verificar tu sesión. Vuelve a intentar.", 503);
+  }
+  const { isAuthenticated, userId } = session;
   mark?.("session");
   if (!isAuthenticated || !userId) return null;
   let user;
   try {
-    // Every caller verifies its own session first. Only overlapping profile reads share work.
-    user = await readProfile(userId, currentUser);
+    // Resolve Next's request-bound headers/client separately for EACH request.
+    // Sharing currentUser() could retain an aborted request's auth/header context.
+    const client = await withDeadline(clerkClient(), 8_000, "No se pudo preparar la verificación de cuenta.");
+    user = await readProfile(userId, () => withDeadline(
+      client.users.getUser(userId), 8_000, "La verificación de cuenta tardó demasiado.",
+    ));
   } catch {
     throw new WorkflowError("No se pudo verificar tu cuenta. Vuelve a intentar.", 503);
   }

@@ -32,6 +32,7 @@ import {
 import { useLanguage, type MessageKey } from "../i18n";
 import { useClerk } from "@clerk/nextjs";
 import dynamic from "next/dynamic";
+import { readRequest } from "@/lib/read-request";
 import type { ResumenInicio } from "@/lib/produccion/inicio";
 import type { DiagnosticoIA } from "@/lib/produccion/ia-local";
 import { Modal } from "../ui";
@@ -261,7 +262,7 @@ export function EstudioProduccion({
   async function cargar() {
     setError("");
     try {
-      const datos = await datosRespuesta(await fetch("/api/produccion"));
+      const datos = await readRequest("/api/produccion", datosRespuesta);
       setProduccion(datos.produccion);
       setConexiones(datos.conexiones);
       if (datos.especialistas) setEspecialistas(datos.especialistas);
@@ -272,8 +273,7 @@ export function EstudioProduccion({
   useEffect(() => {
     if (soloLectura) return;
     const controlador = new AbortController();
-    fetch("/api/produccion", { signal: controlador.signal })
-      .then(datosRespuesta)
+    readRequest("/api/produccion", datosRespuesta, { signal: controlador.signal })
       .then((datos) => {
         setProduccion(datos.produccion);
         setConexiones(datos.conexiones);

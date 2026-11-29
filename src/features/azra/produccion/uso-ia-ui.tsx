@@ -5,6 +5,7 @@ import { Settings, Sparkles } from "lucide-react";
 import type { ResumenUsoIA } from "@/lib/ia/uso";
 import { useLanguage } from "../i18n";
 import { useVisiblePolling } from "../use-visible-polling";
+import { readRequest } from "@/lib/read-request";
 import "./configuracion.css";
 type Tr = (clave: string) => string;
 /* ── Datos de uso ── */
@@ -13,9 +14,11 @@ export function useUsoIA(activo: boolean) {
   const [error, setError] = useState(false);
   const recargar = useCallback(async (signal?: AbortSignal) => {
     try {
-      const r = await fetch("/api/produccion/uso", { cache: "no-store", signal });
-      if (!r.ok) throw new Error(String(r.status));
-      setUso(await r.json());
+      const datos = await readRequest("/api/produccion/uso", async (r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r.json() as Promise<ResumenUsoIA>;
+      }, { signal });
+      setUso(datos);
       setError(false);
     } catch (error) {
       if ((error as Error).name !== "AbortError") setError(true);

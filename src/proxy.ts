@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { clerkMiddleware } from "@clerk/nextjs/server";
+import { withDeadline } from "./lib/deadline";
 
 const authenticate = clerkMiddleware(
   () => NextResponse.next(),
@@ -48,7 +49,14 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
   const response =
     request.nextUrl.pathname === "/api/automation/results"
       ? NextResponse.next()
-      : (await authenticate(request, event)) || NextResponse.next();
+      : await withDeadline(
+          Promise.resolve().then(() => authenticate(request, event)),
+          8_000,
+          "El servicio de acceso tardó demasiado.",
+        ).then(result => result || NextResponse.next()).catch(() => NextResponse.json(
+          { error: "El servicio de acceso no respondió a tiempo. Vuelve a intentar." },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        ));
   // Clerk uses a self-rewrite to attach verified request headers. Next 16 may
   // treat localhost vs 127.0.0.1 as an external proxy and recurse indefinitely.
   // Continue locally while retaining every Clerk request-header override.

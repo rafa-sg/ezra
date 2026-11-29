@@ -30,6 +30,7 @@ import { FilaEvento, IndicadorConfianza } from "./eventos-lista";
 import { EventDetailPreview } from "./event-detail-preview";
 import { detailPrefetch } from "@/lib/detail-prefetch";
 import { EventSearch } from "./event-search";
+import { readRequest } from "@/lib/read-request";
 
 type EventoVista = Evento & { ficha: string };
 const normal = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -174,10 +175,11 @@ export function SeccionEventos({
   } | null>(null);
   const details = useMemo(() => detailPrefetch<EventoVista>(async (id, signal) => {
     if (!datos) throw new Error("La bandeja todavía no está disponible.");
-    const r = await fetch(`/api/granjas/eventos?id=${encodeURIComponent(id)}`, { cache: "no-store", signal });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.error ?? `Error ${r.status}`);
-    return data.evento as EventoVista;
+    return readRequest(`/api/granjas/eventos?id=${encodeURIComponent(id)}`, async (r) => {
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error ?? `Error ${r.status}`);
+      return data.evento as EventoVista;
+    }, { signal });
   }), [datos]);
   useEffect(() => () => details.dispose(), [details]);
   useEffect(() => {
@@ -394,6 +396,7 @@ export function SeccionEventos({
     ? "vista=resumen"
     : `vista=resumen&estado=${filtro.estado}&desde=${filtro.desde}&hasta=${filtro.hasta}`;
   const cargar = useCallback(async () => {
+    setError("");
     try {
       setDatos(await pedir<Respuesta>(`/api/granjas/eventos?${consulta}`));
     } catch (e) {
@@ -403,12 +406,11 @@ export function SeccionEventos({
   useEffect(() => {
     let vivo = true;
     const controller = new AbortController();
-    fetch(`/api/granjas/eventos?${consulta}`, { signal: controller.signal, cache: "no-store" })
-      .then(async (r) => {
+    readRequest(`/api/granjas/eventos?${consulta}`, async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error ?? `Error ${r.status}`);
         return data as Respuesta;
-      })
+      }, { signal: controller.signal })
       .then((r) => vivo && setDatos(r))
       .catch((e) => vivo && setError((e as Error).message));
     return () => {
@@ -582,7 +584,10 @@ export function SeccionEventos({
     return (
       <div className="eg-eventos">
         {pestanas}
-        <p role="status">{error || g("cargando")}</p>
+        {error ? <div role="alert">
+          <p>{error}</p>
+          <button type="button" className="ep-boton" onClick={() => void cargar()}>{locale === "es" ? "Reintentar" : "Retry"}</button>
+        </div> : <p role="status">{g("cargando")}</p>}
       </div>
     );
   if (pestana === "catalogo")

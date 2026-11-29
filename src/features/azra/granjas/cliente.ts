@@ -6,6 +6,7 @@ import type { ContenidoPieza } from "@/lib/granjas/pieza";
 import type { Agente } from "@/lib/produccion/modelo";
 import type { EstadoPresupuesto } from "@/lib/granjas/consumo";
 import type { ClipVista } from "./clips-revision";
+import { readRequest } from "@/lib/read-request";
 
 export type MedioResumen = {
   id: string;
@@ -85,6 +86,11 @@ export type ConexionesRespuesta = {
 export type { Granja, Grafo, Nodo, Paso, Artefacto, Conexion, TipoNodo, ContenidoPieza };
 
 export async function pedir<T>(ruta: string, cuerpo?: object, options?: { signal?: AbortSignal }): Promise<T> {
+  if (!cuerpo) return readRequest(ruta, async (respuesta) => {
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) throw new Error(datos.error || `Error ${respuesta.status}`);
+    return datos as T;
+  }, options);
   const respuesta = await fetch(ruta, { ...options, ...(cuerpo ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) } : { cache: "no-store" }) });
   const datos = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok) throw new Error(datos.error || `Error ${respuesta.status}`);
