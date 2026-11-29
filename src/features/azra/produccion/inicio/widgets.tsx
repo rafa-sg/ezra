@@ -236,7 +236,7 @@ export function WidgetConsumo({ datos, tr, onIr }: Props) {
         </button>
       ))}
       <p className="ep-nota">
-        {tr("ez_w_imagenesIA")}: {datos.consumo.imagenesIA.hoy}/{datos.consumo.imagenesIA.limite}
+        {tr("ez_w_imagenesIA")}: {datos.consumo.imagenesIA.hoy}{datos.consumo.imagenesIA.limite === null ? "" : `/${datos.consumo.imagenesIA.limite}`}
       </p>
     </div>
   );

@@ -740,7 +740,7 @@ export function SeccionEventos({
                       disabled={!motor.activa}
                       onChange={(e) => setConIA(e.target.checked)}
                     />
-                    {g("ev_ia_lote")} ({motor.hoy}/{motor.limite})
+                    {g("ev_ia_lote")} ({motor.limite === null ? `${motor.hoy} ${g("ev_ia_hoySinLimite")}` : `${motor.hoy}/${motor.limite}`})
                   </label>
                   {!conGemini && (
                     <p className="ev-ia-nota">

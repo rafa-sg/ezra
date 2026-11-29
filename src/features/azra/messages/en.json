@@ -1270,7 +1270,7 @@
   "g_agente_virales": "Viral videos",
   "g_c_imagenesDia": "AI images per day",
   "g_c_imagenesHoy": "today",
-  "g_c_imagenesAyuda": "AI reference images per day (0 = off). Google has no free tier for images.",
+  "g_c_imagenesAyuda": "AI reference images per day. Leave empty for no limit; 0 = off. With Gemini each image has a cost; with Astra it uses your ChatGPT plan.",
   "g_origen_ia": "AI-generated",
   "g_ev_fechaPorConfirmar": "Date to be confirmed",
   "g_ev_lugarPorConfirmar": "Place to be confirmed",
@@ -2454,5 +2454,7 @@
   "g_ev_iaPortadaTitulo": "⚠️ AI-generated image",
   "g_ev_iaPortadaAviso": "This cover is not the official poster: Ezrá generated it with AI from the event prompt. Spotmi's description will include: “Imagen ilustrativa generada con IA; no es el afiche oficial del evento.” Review it: it must not contain fake text, logos or recognizable people.",
   "g_ev_iaPortadaAcepto": "I understand this is an AI-generated image and want to use it as the cover",
-  "g_ev_iaPortadaSinAceptar": "If you leave it unchecked, the event is published without a cover."
+  "g_ev_iaPortadaSinAceptar": "If you leave it unchecked, the event is published without a cover.",
+  "g_c_imagenesPeriodo": "AI images",
+  "g_ev_ia_hoySinLimite": "today · no limit"
 }

@@ -699,22 +699,20 @@ test("referencia IA con Astra: sin Gemini, un intento del límite mensual, cuent
     assert.equal(ev.imagenConfirmada, false);
     assert.match(ev.imagenes.at(-1)?.nota ?? "", /Sin control automático/);
     assert.equal(consumo.imagenesIaHoy(), hoy + 1);
-    assert.equal(pasos.usosGranjasDelMes(), usos + 1);
+    assert.equal(pasos.usosGranjasDelMes(), usos, "las imágenes no gastan los 30 intentos del estudio");
     assert.throws(() => eventos.confirmarImagen(e.id, ev.revision), /no se confirma como oficial/);
-    // Con los 30 intentos usados, no se llama a Codex.
-    let llamado = false;
-    const sinCupo = await ia.generarReferencia(e.id, {
+    // Con los 30 intentos del estudio usados, la imagen se genera igual (sólo cuenta el límite diario).
+    const conEstudioLleno = await ia.generarReferencia(e.id, {
       proveedor: "astra",
       regenerar: true,
       usosLegado: async () => 30,
-      astra: async () => {
-        llamado = true;
-        return { bytes, mime: "image/png" };
-      },
+      astra: async () => ({ bytes, mime: "image/png" }),
     });
-    assert.equal(sinCupo.ok, false);
-    assert.match(sinCupo.motivo, /límite de 30 intentos/);
-    assert.equal(llamado, false);
+    assert.ok(conEstudioLleno.ok);
+    // Sin límite diario (null) Astra sigue activa.
+    consumo.guardarLimiteImagenes(null);
+    assert.equal(ia.estadoImagenesAstra().activa, true);
+    assert.equal(ia.estadoImagenesAstra().limite, null);
   } finally {
     if (antes.ia !== undefined) process.env.EZRA_PRODUCCION_IA = antes.ia;
     if (antes.clave !== undefined) process.env.GEMINI_API_KEY = antes.clave;

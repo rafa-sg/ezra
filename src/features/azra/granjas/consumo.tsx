@@ -219,7 +219,7 @@ export function SeccionConsumo({ g, fecha, locale }: Formatos) {
       dia: r.presupuesto.tokensDia ? String(r.presupuesto.tokensDia) : "",
       mes: r.presupuesto.tokensMes ? String(r.presupuesto.tokensMes) : "",
     });
-    setImagenesDia(String(r.imagenesIA.porDia));
+    setImagenesDia(r.imagenesIA.porDia === null ? "" : String(r.imagenesIA.porDia));
     setTarifas(aFilas(r.tarifas, r.modelos));
   }, []);
   const cargar = useCallback(async () => {
@@ -330,6 +330,9 @@ export function SeccionConsumo({ g, fecha, locale }: Formatos) {
             <small>
               {g("c_costo")}: {costoTexto(datos.periodos[p])}
             </small>
+            <small>
+              {datos.imagenesIA[p]} {g("c_imagenesPeriodo")}
+            </small>
           </div>
         ))}
       </div>
@@ -388,7 +391,8 @@ export function SeccionConsumo({ g, fecha, locale }: Formatos) {
             e.preventDefault();
             void guardar({
               accion: "imagenes_ia",
-              porDia: Math.max(0, Math.min(200, Math.round(Number(imagenesDia) || 0))),
+              // Vacío = sin límite.
+              porDia: imagenesDia.trim() === "" ? null : Math.max(0, Math.min(10_000, Math.round(Number(imagenesDia) || 0))),
             });
           }}
         >
@@ -397,10 +401,11 @@ export function SeccionConsumo({ g, fecha, locale }: Formatos) {
             <input
               type="number"
               min={0}
-              max={200}
+              max={10000}
               step={1}
               inputMode="numeric"
               value={imagenesDia}
+              placeholder={g("c_sinLimite")}
               onChange={(e) => setImagenesDia(e.target.value)}
             />
           </label>

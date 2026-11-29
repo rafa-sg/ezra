@@ -1270,7 +1270,7 @@
   "g_agente_virales": "Videos virales",
   "g_c_imagenesDia": "Imágenes IA por día",
   "g_c_imagenesHoy": "hoy",
-  "g_c_imagenesAyuda": "Imágenes de referencia IA por día (0 = apagado). Google no tiene plan gratuito para imágenes.",
+  "g_c_imagenesAyuda": "Imágenes de referencia IA por día. Déjalo vacío para no tener límite; 0 = apagado. Con Gemini cada imagen tiene costo; con Astra va por tu plan de ChatGPT.",
   "g_origen_ia": "Generada con IA",
   "g_ev_fechaPorConfirmar": "Fecha por confirmar",
   "g_ev_lugarPorConfirmar": "Lugar por confirmar",
@@ -2454,5 +2454,7 @@
   "g_ev_iaPortadaTitulo": "⚠️ Imagen generada por IA",
   "g_ev_iaPortadaAviso": "Esta portada no es el afiche oficial: Ezrá la generó con IA a partir del prompt del evento. En Spotmi se añadirá a la descripción: «Imagen ilustrativa generada con IA; no es el afiche oficial del evento.» Revísala: no debe tener texto falso, logos ni personas reconocibles.",
   "g_ev_iaPortadaAcepto": "Entiendo que es una imagen generada por IA y quiero usarla como portada",
-  "g_ev_iaPortadaSinAceptar": "Si no lo marcas, el evento se publica sin portada."
+  "g_ev_iaPortadaSinAceptar": "Si no lo marcas, el evento se publica sin portada.",
+  "g_c_imagenesPeriodo": "imágenes IA",
+  "g_ev_ia_hoySinLimite": "hoy · sin límite"
 }

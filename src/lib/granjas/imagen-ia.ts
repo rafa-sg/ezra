@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { WorkflowError } from "../workflow";
 import { guardarAjuste, leerAjuste } from "./ajustes";
-import { imagenesIaHoy, leerLimiteImagenes, PASO_IMAGEN_IA, registrarConsumo } from "./consumo";
+import { imagenesIaHoy, leerLimiteImagenes, limiteImagenesAlcanzado, PASO_IMAGEN_IA, registrarConsumo } from "./consumo";
 import { leerEvento, ponerImagenFuente, prioridadImagen } from "./eventos";
 import { herramientasVideo, guardarMedio, leerMedio } from "./medios";
 import { promptImagenEvento, revisarPrompt, textoParaModelo } from "./prompt-imagen";
@@ -20,13 +20,13 @@ export const LICENCIA_IA = "Imagen de referencia generada con IA (Gemini)";
 export const LICENCIA_IA_ASTRA = "Imagen de referencia generada con IA (Astra · Codex con ChatGPT)";
 export const MODELO_ASTRA = "Astra (Codex · ChatGPT)";
 export type ProveedorImagen = "gemini" | "astra";
-/** Astra no depende de Gemini: solo del límite diario de imágenes IA (Consumo) y de los 30 intentos al mes. */
+/** Astra no depende de Gemini: solo del límite diario de imágenes IA (Consumo), que por defecto no existe. */
 export function estadoImagenesAstra(): EstadoImagenesIA {
   const limite = leerLimiteImagenes();
   const hoy = imagenesIaHoy();
   const base = { hoy, limite, modelo: MODELO_ASTRA, aviso: "" };
   if (limite === 0) return { ...base, activa: false, motivo: "El límite diario de imágenes IA está en 0 (Consumo)." };
-  if (hoy >= limite) return { ...base, activa: false, motivo: `Se alcanzó el límite de ${limite} imágenes IA de hoy.` };
+  if (limiteImagenesAlcanzado(hoy, limite)) return { ...base, activa: false, motivo: `Se alcanzó el límite de ${limite} imágenes IA de hoy.` };
   return { ...base, activa: true, motivo: "" };
 }
 const ejecutar = promisify(execFile);
@@ -36,7 +36,7 @@ const bloqueoSchema = z.object({ motivo: z.string(), fecha: z.string() }).nullab
 const leerBloqueo = () => leerAjuste("imagen_ia_bloqueo", bloqueoSchema, null);
 const guardarBloqueo = (valor: { motivo: string; fecha: string } | null) => guardarAjuste("imagen_ia_bloqueo", bloqueoSchema, valor);
 
-export type EstadoImagenesIA = { activa: boolean; motivo: string; aviso: string; hoy: number; limite: number; modelo: string };
+export type EstadoImagenesIA = { activa: boolean; motivo: string; aviso: string; hoy: number; limite: number | null; modelo: string };
 export async function estadoImagenesIA(): Promise<EstadoImagenesIA> {
   const { geminiProduccionHabilitado, modeloImagenGemini } = await import("../ia/gemini");
   const limite = leerLimiteImagenes();
@@ -45,7 +45,7 @@ export async function estadoImagenesIA(): Promise<EstadoImagenesIA> {
   const base = { hoy, limite, modelo: modeloImagenGemini(), aviso: bloqueo ? bloqueo.motivo : "" };
   if (!geminiProduccionHabilitado()) return { ...base, activa: false, motivo: "Gemini está apagado (falta GEMINI_API_KEY o EZRA_PRODUCCION_IA=1)." };
   if (limite === 0) return { ...base, activa: false, motivo: "El límite diario de imágenes IA está en 0 (Consumo)." };
-  if (hoy >= limite) return { ...base, activa: false, motivo: `Se alcanzó el límite de ${limite} imágenes IA de hoy.` };
+  if (limiteImagenesAlcanzado(hoy, limite)) return { ...base, activa: false, motivo: `Se alcanzó el límite de ${limite} imágenes IA de hoy.` };
   return { ...base, activa: true, motivo: "" };
 }
 
@@ -128,20 +128,17 @@ export async function generarReferencia(
   const { generarImagenGemini, esFaltaFacturacion, geminiProduccionHabilitado } = await import("../ia/gemini");
   // El control (texto, logos, personas) usa Gemini de texto: con Astra solo si Gemini está encendido.
   const conControl = opciones.control !== false && (!astra || geminiProduccionHabilitado());
-  // Astra gasta de los 30 intentos al mes: un solo intento por imagen.
+  // Astra: un solo intento por imagen (las imágenes no cuentan para los 30 intentos del estudio).
   const maxIntentos = astra ? 1 : 2;
   const contexto = { origen: "granja" as const, paso: PASO_IMAGEN_IA, granjaId: opciones.contexto?.granjaId ?? e.granjaId, ejecucionId: opciones.contexto?.ejecucionId ?? null };
   let ultimoControl: Control = null;
   for (let intento = 1; intento <= maxIntentos; intento++) {
     // Sin semilla en la API: el segundo intento es otra llamada (y pide otra composición).
-    if (intento === 2 && imagenesIaHoy() >= leerLimiteImagenes()) return { ok: false, motivo: "El control falló y ya no queda cupo de imágenes IA hoy." };
+    if (intento === 2 && limiteImagenesAlcanzado(imagenesIaHoy(), leerLimiteImagenes())) return { ok: false, motivo: "El control falló y ya no queda cupo de imágenes IA hoy." };
     let imagen: { bytes: Buffer; mime: string };
     if (astra) {
       const inicio = Date.now();
       try {
-        const { reservarIntentoWeb } = await import("./pasos");
-        const usosLegado = opciones.usosLegado ?? (await (await import("./trabajador")).dependenciasReales()).usosLegado;
-        await reservarIntentoWeb(`imagen:${id}`, "astra", { usosLegado });
         const texto = textoParaModelo({ prompt, negativo: base.negativo });
         imagen = opciones.astra ? await opciones.astra(texto) : await (await import("../ia/astra-imagen")).generarImagenAstra(texto);
         registrarConsumo({ ...contexto, modelo: MODELO_ASTRA, busqueda: false, consultasBusqueda: 0, duracionMs: Date.now() - inicio });
