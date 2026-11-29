@@ -63,7 +63,7 @@ type ResultadoImagen = {
   motivo: string;
   boletos?: string;
 };
-type Lote = { total: number; hechos: ResultadoImagen[]; activo: boolean };
+type Lote = { total: number; hechos: ResultadoImagen[]; activo: boolean; ia?: boolean };
 const estados: EstadoVisible[] = [
   "nuevo",
   "aprobado",
@@ -334,7 +334,7 @@ export function SeccionEventos({
   async function completarConIA(ids: string[]) {
     detener.current = false;
     setError("");
-    setLote({ total: ids.length, hechos: [], activo: true });
+    setLote({ total: ids.length, hechos: [], activo: true, ia: true });
     for (const id of ids) {
       if (detener.current) break;
       const titulo = datos?.eventos.find((x) => x.id === id)?.titulo ?? id;
@@ -346,6 +346,8 @@ export function SeccionEventos({
         r = { id, titulo, estado: "sin_imagen", motivo: (e as Error).message };
       }
       setLote((l) => (l ? { ...l, hechos: [...l.hechos, r] } : l));
+      // Cada imagen lista aparece en su tarjeta y los contadores bajan al momento.
+      if (r.estado === "ia") void cargar();
     }
     setLote((l) => (l ? { ...l, activo: false } : l));
     await cargar();
@@ -856,9 +858,18 @@ export function SeccionEventos({
           {lote.activo ? (
             <>
               <strong>
-                {g("ev_img_buscando")} {Math.min(lote.hechos.length + 1, lote.total)} / {lote.total}
+                {lote.ia ? g("ev_img_generando") : g("ev_img_buscando")} {Math.min(lote.hechos.length + 1, lote.total)} / {lote.total}
               </strong>
               <progress max={lote.total} value={lote.hechos.length} />
+              {lote.ia && (
+                <span className="ev-ia-nota">
+                  ✓ {lote.hechos.filter((h) => h.estado === "ia").length} {g("ev_img_generadas")}
+                  {lote.hechos.some((h) => h.estado !== "ia")
+                    ? ` · ✗ ${lote.hechos.filter((h) => h.estado !== "ia").length} ${g("ev_img_fallaron")}`
+                    : ""}
+                  {` · ${lote.total - lote.hechos.length} ${g("ev_img_faltan")}`}
+                </span>
+              )}
             </>
           ) : (
             <>
