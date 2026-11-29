@@ -157,7 +157,8 @@ export async function generarReferencia(
       }
       return { ok: false, motivo: `Gemini no generó la imagen: ${error instanceof Error ? error.message.slice(0, 160) : "error"}` };
     }
-    guardarBloqueo(null);
+    // Sólo un éxito de Gemini prueba que su facturación ya funciona.
+    if (!astra) guardarBloqueo(null);
     const ajustada = await aCuatroQuintos(imagen.bytes, imagen.mime);
     const mime = ajustada.escalada ? "image/jpeg" : imagen.mime;
     if (conControl) {
@@ -182,6 +183,21 @@ export async function generarReferencia(
   const f = ultimoControl!;
   const que = [f.texto && "texto", f.logo && "logo", f.persona && "persona reconocible"].filter(Boolean).join(", ");
   return { ok: false, motivo: `El control detectó ${que}${maxIntentos > 1 ? " dos veces" : ""}; queda el cuadro azul.` };
+}
+
+/**
+ * «Auto»: Gemini si está encendido y sin bloqueo de facturación; si Gemini falla por cuota o
+ * facturación (429), se intenta en el mismo momento con Astra (Codex con ChatGPT).
+ */
+export async function generarReferenciaAuto(id: string, opciones: Omit<Parameters<typeof generarReferencia>[1] & object, "proveedor"> = {}): Promise<ResultadoReferencia> {
+  const gemini = await estadoImagenesIA();
+  if (gemini.activa && !gemini.aviso) {
+    const r = await generarReferencia(id, { ...opciones, proveedor: "gemini" });
+    if (r.ok || !("facturacion" in r && r.facturacion) && !/429|quota|cuota/i.test(r.motivo)) return r;
+    if (!("facturacion" in r && r.facturacion))
+      guardarBloqueo({ motivo: "Gemini sin cuota para imágenes (429). Se usa Astra hasta que Gemini funcione.", fecha: new Date().toISOString() });
+  }
+  return generarReferencia(id, { ...opciones, proveedor: "astra" });
 }
 
 /**

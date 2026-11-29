@@ -32,7 +32,7 @@ import { eventosPublicosSpotmi } from "@/lib/granjas/spotmi-publico";
 import { listarGranjas } from "@/lib/granjas/almacen";
 import { completarImagenEvento } from "@/lib/granjas/completar-imagenes";
 import { buscarMediosPublicacion, fotogramaDeVideo, guardarImagenOriginal, leerDatosAfiche, vincularPublicacion } from "@/lib/granjas/imagen-original";
-import { estadoImagenesAstra, estadoImagenesIA, generarReferencia, ponerReferenciaSubida } from "@/lib/granjas/imagen-ia";
+import { estadoImagenesAstra, estadoImagenesIA, generarReferencia, generarReferenciaAuto, ponerReferenciaSubida } from "@/lib/granjas/imagen-ia";
 import { promptImagenEvento, revisarPrompt, textoParaModelo } from "@/lib/granjas/prompt-imagen";
 import { importarEventos, MAX_IMPORTAR } from "@/lib/granjas/importar";
 import { actualizarPropuestasPendientes, consultarEstadoSpotmi, enviarEventoASpotmi, spotmiPuedeProponer } from "@/lib/granjas/spotmi-propuestas";
@@ -223,9 +223,7 @@ export async function POST(request: Request) {
       const referenciaIA = a.ia
         ? async (x: string) => {
             // Sin Gemini con facturación, la imagen la hace Astra (Codex con ChatGPT) con el mismo prompt.
-            const gemini = await estadoImagenesIA();
-            const proveedor = gemini.activa && !gemini.aviso ? "gemini" : "astra";
-            const r = await generarReferencia(x, { proveedor });
+            const r = await generarReferenciaAuto(x);
             return r.ok ? { ok: true as const, motivo: r.motivo } : { ok: false as const, motivo: r.motivo };
           }
         : null;
@@ -254,9 +252,8 @@ export async function POST(request: Request) {
     }
     if (a.accion === "referencia_subida") return Response.json({ evento: ponerReferenciaSubida(a.id, a.medioId) });
     if (a.accion === "generar_referencia") {
-      const gemini = a.proveedor === "auto" ? await estadoImagenesIA() : null;
-      const proveedor = a.proveedor !== "auto" ? a.proveedor : gemini!.activa && !gemini!.aviso ? "gemini" : "astra";
-      const r = await generarReferencia(a.id, { prompt: a.prompt, forzar: a.forzar, regenerar: a.regenerar, proveedor });
+      const opciones = { prompt: a.prompt, forzar: a.forzar, regenerar: a.regenerar };
+      const r = a.proveedor === "auto" ? await generarReferenciaAuto(a.id, opciones) : await generarReferencia(a.id, { ...opciones, proveedor: a.proveedor });
       if (!r.ok) throw new WorkflowError(r.motivo, "facturacion" in r && r.facturacion ? 402 : 422);
       return Response.json({ evento: leerEvento(a.id), resultado: r });
     }
