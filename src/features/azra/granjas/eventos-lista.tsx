@@ -154,9 +154,9 @@ export function FilaEvento({
       <div className="ev-miniatura" aria-hidden="true">
         {e.imagenMedioId && !rota ? (
           <img
-            src={`/api/granjas/medios/${e.imagenMedioId}?thumbnail=160`}
-            width={80}
-            height={80}
+            src={`/api/granjas/medios/${e.imagenMedioId}?thumbnail=480`}
+            width={320}
+            height={240}
             decoding="async"
             alt=""
             loading="lazy"
