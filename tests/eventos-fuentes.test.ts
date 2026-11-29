@@ -638,7 +638,8 @@ test("paso «Imagen»: con páginas lentas se corta por evento y en total; lo qu
 test("Astra (Codex simulado): toma la imagen de la sesión, entiende el límite de ChatGPT y nunca apaga image_generation", async () => {
   const { generarImagenAstra, argumentosImagenAstra, errorDeCodex, buscarImagenNueva } = await import("../src/lib/ia/astra-imagen");
   const args = argumentosImagenAstra("/tmp/x.txt");
-  assert.ok(args.includes("read-only") && args.includes("--ephemeral"));
+  assert.ok(args.includes("read-only") && !args.includes("--model"), "sin modelo forzado: el de la cuenta de ChatGPT");
+  assert.match(errorDeCodex(`ERROR: {"message":"The 'gpt-6.2-astra' model is not supported when using Codex with a ChatGPT account.","code":"model_not_found"}`)!.message, /no tiene el modelo gpt-6.2-astra/);
   assert.ok(!args.join(" ").includes("--disable image_generation"), "la generación de imágenes queda encendida");
   assert.ok(args.join(" ").includes("--disable shell_tool"), "sin comandos");
   assert.match(errorDeCodex("ERROR: You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro) or try again at 12:07 PM.")!.message, /límite de uso de Codex; se libera a las 12:07 PM/);

@@ -1,3 +1,4 @@
+import { argumentoModeloAstra } from "../ia/astra-imagen";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -153,8 +154,7 @@ export function argumentosLocales(proveedor: "astra" | "claude", salida: string,
     "--sandbox",
     "read-only",
     "--skip-git-repo-check",
-    "--model",
-    "gpt-6-astra",
+    ...argumentoModeloAstra(),
     "--config",
     buscar ? 'web_search="live"' : 'web_search="disabled"',
     "--config",

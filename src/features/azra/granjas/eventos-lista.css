@@ -453,3 +453,19 @@
 .azra .ev-badge-spotmi.ev-badge-traido {
   background: #1e3a5f;
 }
+
+/* «Completar imágenes con IA» con la cantidad de eventos a generar */
+.azra .ev-ia-cantidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.azra .ev-ia-cantidad-campo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.azra .ev-ia-cantidad-campo input {
+  width: 84px;
+}

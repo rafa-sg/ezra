@@ -2471,5 +2471,7 @@
   "g_ev_img_completarIAAyuda": "Genera ahora la imagen IA de cada evento sin imagen, con su prompt, y la pone en el evento. No reemplaza afiches ni fotos.",
   "g_ev_badgeIA": "⚠️ Imagen generada con IA",
   "g_ev_badgeEnSpotmi": "🌐 En Spotmi · publicado por Ezrá",
-  "g_ev_badgeTraidoSpotmi": "🌐 Traído de Spotmi"
+  "g_ev_badgeTraidoSpotmi": "🌐 Traído de Spotmi",
+  "g_ev_img_cantidad": "Cantidad",
+  "g_ev_img_todos": "Todos"
 }

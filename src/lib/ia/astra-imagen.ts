@@ -26,17 +26,24 @@ const DESHABILITADAS = [
   "memories",
   "code_mode_host",
 ];
+/**
+ * Modelo de Codex: por defecto el que Codex elige para tu cuenta de ChatGPT (forzar uno que tu plan
+ * no tiene da «model_not_found»). EZRA_ASTRA_MODELO lo fija si hace falta.
+ */
+export const argumentoModeloAstra = () => {
+  const modelo = process.env.EZRA_ASTRA_MODELO?.trim();
+  return modelo ? ["--model", modelo] : [];
+};
 export function argumentosImagenAstra(salida: string) {
   return [
     "exec",
     "--ignore-user-config",
     "--ignore-rules",
-    "--ephemeral",
+    // Sin --ephemeral: la sesión queda en ~/.codex/sessions y el panel de límites de ChatGPT se actualiza.
     "--sandbox",
     "read-only",
     "--skip-git-repo-check",
-    "--model",
-    "gpt-6-astra",
+    ...argumentoModeloAstra(),
     "--config",
     'web_search="disabled"',
     "--config",
@@ -57,6 +64,10 @@ export function errorDeCodex(salida: string): WorkflowError | null {
     return new WorkflowError(`Tu plan de ChatGPT llegó al límite de uso de Codex${hora ? `; se libera a las ${hora}` : ""}. Vuelve a intentarlo entonces.`, 429);
   }
   if (/not logged in|login required|unauthorized/i.test(salida)) return new WorkflowError("Inicia sesión en Codex con tu cuenta de ChatGPT para usar Astra.", 503);
+  if (/model_not_found|not supported when using Codex/i.test(salida)) {
+    const modelo = salida.match(/The '([^']+)' model/)?.[1];
+    return new WorkflowError(`Tu cuenta de ChatGPT no tiene el modelo ${modelo ?? "pedido"} en Codex. Quita EZRA_ASTRA_MODELO o usa uno disponible.`, 502);
+  }
   return null;
 }
 
@@ -121,7 +132,11 @@ export async function generarImagenAstra(
     if (conocido) throw conocido;
     const sesion = salida.match(/session id:\s*([0-9a-f-]{36})/i)?.[1] ?? null;
     const ruta = await buscarImagenNueva(opciones.carpetaImagenes ?? carpetaImagenesCodex(), sesion, desde);
-    if (!ruta) throw new WorkflowError("Astra respondió, pero no dejó ninguna imagen. Revisa que tu Codex tenga activa la generación de imágenes.", 502);
+    if (!ruta) {
+      // El error real de Codex (si lo hubo) ayuda más que un mensaje genérico.
+      const detalle = salida.split("\n").filter((l) => /^ERROR|error/.test(l) && !/rmcp::/.test(l)).at(-1)?.slice(0, 200);
+      throw new WorkflowError(`Astra respondió, pero no dejó ninguna imagen${detalle ? `: ${detalle}` : ". Revisa que tu Codex tenga activa la generación de imágenes."}`, 502);
+    }
     // Ruta fuera del proyecto (carpeta de Codex): el empaquetador no debe rastrearla.
     const bytes = await readFile(/* turbopackIgnore: true */ ruta);
     const { mime } = detectMedia(bytes);

@@ -162,6 +162,8 @@ export function SeccionEventos({
   const [importacion, setImportacion] = useState<Importacion | null>(null);
   const [lote, setLote] = useState<Lote | null>(null);
   const [conIA, setConIA] = useState(false);
+  // Cuántos eventos generar con IA en este lote (vacío = todos).
+  const [cantidadIA, setCantidadIA] = useState("");
   // Panel lateral con la ficha completa y todas las acciones.
   const [abierto, setAbierto] = useState<string | null>(null);
   const [panelDetail, setPanelDetail] = useState<{
@@ -738,16 +740,34 @@ export function SeccionEventos({
               // Sólo los que no tienen ninguna imagen: la IA nunca reemplaza un afiche ni una foto.
               const sinNada = datos.sinImagen.filter((id) => !datos.eventos.find((x) => x.id === id)?.imagenTipo);
               const activa = datos.imagenesIA.activa || datos.imagenesAstra.activa;
+              const pedidos = Math.round(Number(cantidadIA));
+              const cuantos = cantidadIA.trim() && pedidos > 0 ? Math.min(pedidos, sinNada.length) : sinNada.length;
               return (
-                <button
-                  className="ep-boton ep-primario"
-                  disabled={ocupado || Boolean(lote?.activo) || !sinNada.length || !activa}
-                  onClick={() => void completarConIA(sinNada)}
-                  title={activa ? g("ev_img_completarIAAyuda") : datos.imagenesAstra.motivo}
-                >
-                  <Imagen size={15} />
-                  {g("ev_img_completarIA")} ({sinNada.length})
-                </button>
+                <span className="ev-ia-cantidad">
+                  <button
+                    className="ep-boton ep-primario"
+                    disabled={ocupado || Boolean(lote?.activo) || !sinNada.length || !activa}
+                    onClick={() => void completarConIA(sinNada.slice(0, cuantos))}
+                    title={activa ? g("ev_img_completarIAAyuda") : datos.imagenesAstra.motivo}
+                  >
+                    <Imagen size={15} />
+                    {g("ev_img_completarIA")} ({cuantos}{cuantos < sinNada.length ? ` / ${sinNada.length}` : ""})
+                  </button>
+                  <label className="eg-campo ev-ia-cantidad-campo">
+                    {g("ev_img_cantidad")}
+                    <input
+                      type="number"
+                      min={1}
+                      max={sinNada.length || 1}
+                      step={1}
+                      inputMode="numeric"
+                      value={cantidadIA}
+                      placeholder={g("ev_img_todos")}
+                      disabled={Boolean(lote?.activo)}
+                      onChange={(e) => setCantidadIA(e.target.value)}
+                    />
+                  </label>
+                </span>
               );
             })()}
             {datos.spotmiPublicacion && (
