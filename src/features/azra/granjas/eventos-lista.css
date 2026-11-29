@@ -360,15 +360,23 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Tarjeta: precio arriba, estado debajo y acciones al final, en una sola columna. */
 .azra .ev-fila-lado {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-items: start;
+  gap: 8px;
   padding: 0 4px;
   text-align: left;
 }
+.azra .ev-fila-lado .ev-precio {
+  order: -1;
+}
 .azra .ev-estados {
   justify-content: flex-start;
+}
+.azra .ev-estados .ep-pill {
+  white-space: nowrap;
 }
 .azra .ev-acciones {
   grid-column: 1 / -1;
