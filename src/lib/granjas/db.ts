@@ -556,6 +556,17 @@ type Globales = typeof globalThis & {
 };
 const globales = globalThis as Globales;
 
+/** Copia recuperable de la base antes de una operación que borra datos. Devuelve la ruta del respaldo. */
+export function respaldarBase(motivo: string) {
+  mkdirSync(carpetaRespaldos, { recursive: true, mode: 0o700 });
+  const destino = path.join(
+    carpetaRespaldos,
+    `granjas-${motivo.replace(/[^a-z0-9-]/gi, "")}-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`,
+  );
+  base().prepare("vacuum into ?").run(destino);
+  return destino;
+}
+
 function migrar(db: DatabaseSync) {
   const actual = Number(
     (db.prepare("pragma user_version").get() as { user_version: number }).user_version,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { serverTiming } from "@/lib/server-timing";
 import { summarizeEvent } from "@/lib/event-summary";
-import { filtrarEventos } from "@/lib/granjas/eventos";
+import { borrarEventosVencidos, filtrarEventos } from "@/lib/granjas/eventos";
 import { administrador, propietario, cuerpo, errorApi } from "@/lib/granjas/api";
 import { WorkflowError } from "@/lib/workflow";
 import {
@@ -91,6 +91,7 @@ const accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("enviar_spotmi"), id }),
   z.object({ accion: z.literal("publicar_spotmi"), id, revision, confirmation: z.literal("PUBLICAR") }),
   z.object({ accion: z.literal("portada_spotmi"), id, confirmation: z.literal("PORTADA") }),
+  z.object({ accion: z.literal("borrar_vencidos"), confirmation: z.literal("BORRAR") }),
   z.object({ accion: z.literal("consultar_spotmi"), id: id.optional() }),
 ]);
 const dia = z.string().refine(diaValido).nullable();
@@ -165,6 +166,10 @@ export async function POST(request: Request) {
     if (a.accion === "publicar_spotmi") {
       const { usuario } = await propietario();
       return Response.json({ evento: await publishEventToSpotmi(a.id, { revision: a.revision, confirmation: a.confirmation, actor: usuario }) });
+    }
+    if (a.accion === "borrar_vencidos") {
+      const { usuario } = await propietario();
+      return Response.json(borrarEventosVencidos(usuario));
     }
     if (a.accion === "portada_spotmi") {
       const { usuario } = await propietario();

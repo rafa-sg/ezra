@@ -2445,5 +2445,9 @@
   "g_ev_portadaEnviada": "Cover added on Spotmi",
   "g_ev_portadaAviso": "The image is uploaded to Spotmi and set as the cover of this already published event. Only the image changes; an existing cover on Spotmi is never replaced.",
   "g_ev_portadaSinImagen": "This event has no image with confirmed permission. Confirm it in the event first.",
-  "g_ev_portadaConfirmar": "Type PORTADA to authorize this image"
+  "g_ev_portadaConfirmar": "Type PORTADA to authorize this image",
+  "g_ev_borrarVencidos": "Delete past events",
+  "g_ev_borrarVencidosAviso": "Past events are deleted from Ezra. Events sent to Spotmi or with an Instagram post are kept. A backup copy of the database is saved first; this cannot be undone from here.",
+  "g_ev_borrarVencidosConfirmar": "Type BORRAR to confirm",
+  "g_ev_vencidosBorrados": "Past events deleted (backup saved)"
 }

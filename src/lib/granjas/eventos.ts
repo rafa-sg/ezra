@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { WorkflowError } from "../workflow";
-import { ahoraIso, auditar, base, json, transaccion } from "./db";
+import { ahoraIso, auditar, base, json, respaldarBase, transaccion } from "./db";
 import { leerAjuste } from "./ajustes";
 import { calcularConfianza, clasificarFuente, confianzaDominiosSchema, esRedSocial, type Confianza, type ConfianzaDominios, type FuenteEvaluada, type TipoFuente } from "./confianza";
 import { diaLocal, diaValido, instanteLocal, sumarDias } from "./tiempo";
@@ -882,6 +882,36 @@ export function archivarEnvioDeOtroDestino(id: string) {
 }
 export function marcarInstagram(id: string, estado: Evento["igEstado"]) {
   return actualizar(id, { ig_estado: estado });
+}
+
+/**
+ * Borra los eventos que ya pasaron (desde el segundo día después de su fecha final, como la bandeja).
+ * Nunca borra los enviados a Spotmi ni los que tienen post de Instagram: son historial de publicación.
+ * Antes guarda una copia de la base en la carpeta de respaldos y deja el detalle en la auditoría.
+ */
+export function borrarEventosVencidos(actor: string, hoy = diaLocal(new Date())) {
+  const limite = sumarDias(hoy, -2);
+  const filas = base()
+    .prepare(
+      `select id, titulo, coalesce(fecha_fin, fecha) as fin from eventos
+       where coalesce(fecha_fin, fecha) is not null and coalesce(fecha_fin, fecha) <= ?
+         and spotmi_estado is null and spotmi_clave is null and spotmi_propuesta_id is null
+         and not exists (select 1 from posts_ig p where p.evento_id = eventos.id)`,
+    )
+    .all(limite) as { id: string; titulo: string; fin: string }[];
+  if (!filas.length) return { borrados: 0, respaldo: null as string | null };
+  const respaldo = respaldarBase("antes-de-borrar-vencidos");
+  transaccion(() => {
+    const borrar = base().prepare("delete from eventos where id = ?");
+    for (const f of filas) borrar.run(f.id);
+    auditar("evento.borrar_vencidos", "eventos", {
+      actor,
+      cantidad: filas.length,
+      respaldo,
+      eventos: filas.map((f) => ({ id: f.id, titulo: f.titulo, fin: f.fin })),
+    });
+  });
+  return { borrados: filas.length, respaldo };
 }
 
 /* ── Respaldo sin Spotmi: ficha de texto, CSV y JSON ── */

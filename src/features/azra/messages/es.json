@@ -2445,5 +2445,9 @@
   "g_ev_portadaEnviada": "Portada agregada en Spotmi",
   "g_ev_portadaAviso": "La imagen se sube a Spotmi y se pone como portada de este evento ya publicado. Sólo cambia la imagen; si el evento ya tiene portada en Spotmi, no se reemplaza.",
   "g_ev_portadaSinImagen": "Este evento no tiene una imagen con permiso confirmado. Confírmala primero en el evento.",
-  "g_ev_portadaConfirmar": "Escribe PORTADA para autorizar esta imagen"
+  "g_ev_portadaConfirmar": "Escribe PORTADA para autorizar esta imagen",
+  "g_ev_borrarVencidos": "Borrar eventos vencidos",
+  "g_ev_borrarVencidosAviso": "Se borran de Ezra los eventos que ya pasaron. Se conservan los enviados a Spotmi y los que tienen post de Instagram. Antes se guarda una copia de respaldo de la base; el borrado no se puede deshacer desde aquí.",
+  "g_ev_borrarVencidosConfirmar": "Escribe BORRAR para confirmar",
+  "g_ev_vencidosBorrados": "Eventos vencidos borrados (copia de respaldo guardada)"
 }
