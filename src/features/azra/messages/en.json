@@ -2474,8 +2474,9 @@
   "g_ev_badgeTraidoSpotmi": "🌐 Brought from Spotmi",
   "g_ev_img_cantidad": "How many",
   "g_ev_img_todos": "All",
-  "g_ev_img_generando": "Generating AI images",
+  "g_ev_img_generando": "Generating AI image",
   "g_ev_img_generadas": "generated",
   "g_ev_img_fallaron": "failed",
-  "g_ev_img_faltan": "to go"
+  "g_ev_img_faltan": "to go",
+  "g_ev_img_de": "of"
 }

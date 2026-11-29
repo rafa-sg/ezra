@@ -869,7 +869,7 @@ export function SeccionEventos({
           {lote.activo ? (
             <>
               <strong>
-                {lote.ia ? g("ev_img_generando") : g("ev_img_buscando")} {Math.min(lote.hechos.length + 1, lote.total)} / {lote.total}
+                {lote.ia ? g("ev_img_generando") : g("ev_img_buscando")} {Math.min(lote.hechos.length + 1, lote.total)} {lote.ia ? g("ev_img_de") : "/"} {lote.total}…
               </strong>
               <progress max={lote.total} value={lote.hechos.length} />
               {lote.ia && (
