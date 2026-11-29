@@ -890,12 +890,12 @@ export function marcarInstagram(id: string, estado: Evento["igEstado"]) {
 }
 
 /**
- * Borra los eventos que ya pasaron (desde el segundo día después de su fecha final, como la bandeja).
+ * Borra los eventos que ya pasaron (desde el día siguiente a su fecha final, como la bandeja).
  * Nunca borra los enviados a Spotmi ni los que tienen post de Instagram: son historial de publicación.
  * Antes guarda una copia de la base en la carpeta de respaldos y deja el detalle en la auditoría.
  */
 export function borrarEventosVencidos(actor: string, hoy = diaLocal(new Date())) {
-  const limite = sumarDias(hoy, -2);
+  const limite = sumarDias(hoy, -1);
   const filas = base()
     .prepare(
       `select id, titulo, coalesce(fecha_fin, fecha) as fin from eventos

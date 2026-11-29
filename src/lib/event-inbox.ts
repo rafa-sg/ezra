@@ -2,10 +2,10 @@ import { sumarDias } from "./granjas/tiempo";
 
 type DatedEvent = { fecha: string | null; fechaFin?: string | null };
 
-/** Se ocultan al cumplir dos días de calendario desde el cierre, sin archivar ni borrar. */
+/** Se ocultan desde el día siguiente a su cierre (lo de ayer ya pasó), sin archivar ni borrar. */
 export function expiredInInbox(event: DatedEvent, today: string): boolean {
   const end = event.fechaFin ?? event.fecha;
-  return Boolean(end && end <= sumarDias(today, -2));
+  return Boolean(end && end <= sumarDias(today, -1));
 }
 
 export function inboxEvents<T extends DatedEvent>(

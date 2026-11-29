@@ -21,18 +21,18 @@ const crear = (titulo: string) =>
 test("borrar vencidos: sólo los que ya pasaron y no se enviaron; deja respaldo y auditoría", () => {
   const viejo = crear("Concierto que ya pasó");
   const enviado = crear("Pasado pero enviado a Spotmi");
-  const ayer = crear("Terminó ayer");
+  const ayer = crear("Termina hoy");
   const futuro = crear("Concierto futuro");
   const fijar = (id: string, fecha: string) => db.base().prepare("update eventos set fecha = ?, fecha_fin = null where id = ?").run(fecha, id);
   fijar(viejo.id, "2026-11-01");
   fijar(enviado.id, "2026-11-01");
-  fijar(ayer.id, "2026-11-28");
+  fijar(ayer.id, "2026-11-29");
   db.base().prepare("update eventos set spotmi_estado = 'aceptado', spotmi_propuesta_id = 'p1' where id = ?").run(enviado.id);
   const r = events.borrarEventosVencidos("propietario-prueba", "2026-11-29");
   assert.equal(r.borrados, 1);
   assert.ok(r.respaldo && existsSync(r.respaldo));
   const quedan = (db.base().prepare("select titulo from eventos order by titulo").all() as { titulo: string }[]).map((f) => f.titulo);
-  assert.deepEqual(quedan, ["Concierto futuro", "Pasado pero enviado a Spotmi", "Terminó ayer"].sort());
+  assert.deepEqual(quedan, ["Concierto futuro", "Pasado pero enviado a Spotmi", "Termina hoy"].sort());
   assert.ok(futuro.id);
   const audit = db.base().prepare("select detalle from auditoria where accion = 'evento.borrar_vencidos'").get() as { detalle: string };
   assert.equal(JSON.parse(audit.detalle).eventos[0].titulo, "Concierto que ya pasó");

@@ -2081,7 +2081,7 @@
   "g_ev_buscarAyuda": "Nombre o lugar del evento",
   "g_ev_masFiltros": "Más filtros",
   "g_ev_mostrarVencidos": "Mostrar eventos vencidos",
-  "g_ev_historialAyuda": "Los eventos con dos días de vencidos se ocultan de la bandeja. Se conservan y aparecen al buscar o filtrar por fecha.",
+  "g_ev_historialAyuda": "Los eventos que ya terminaron (desde el día siguiente a su fecha final) se ocultan de la bandeja. Se conservan y aparecen al buscar o filtrar por fecha.",
   "g_ev_acciones": "Acciones de la bandeja",
   "g_ev_importarMenu": "Importar",
   "g_ev_spotmiCompacto_ok": "Spotmi conectado",

@@ -2081,7 +2081,7 @@
   "g_ev_buscarAyuda": "Event name or place",
   "g_ev_masFiltros": "More filters",
   "g_ev_mostrarVencidos": "Show expired events",
-  "g_ev_historialAyuda": "Events are hidden from the inbox two days after they end. They are kept and included when searching or filtering by date.",
+  "g_ev_historialAyuda": "Events that already ended (from the day after their end date) are hidden from the inbox. They're kept and show up when you search or filter by date.",
   "g_ev_acciones": "Inbox actions",
   "g_ev_importarMenu": "Import",
   "g_ev_spotmiCompacto_ok": "Spotmi connected",
