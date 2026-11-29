@@ -163,6 +163,8 @@ export type Evento = {
   spotmiEstado: "propuesto" | "aceptado" | "descartado" | "duplicado" | null;
   spotmiPropuestaId: string | null;
   spotmiClave: string | null;
+  /** Id del evento en la web de Spotmi (events.id), si ya está publicado allí. */
+  spotmiEventoId: string | null;
   spotmiConsultado: string | null;
   igEstado: "post_listo" | "subido" | null;
   huella: string;
@@ -341,6 +343,7 @@ function aEvento(f: Fila, fuentes: EventoFuente[], ajustes: ConfianzaDominios, h
     spotmiEstado: (otroDestino ? null : s(f.spotmi_estado)) as Evento["spotmiEstado"],
     spotmiPropuestaId: otroDestino ? null : s(f.spotmi_propuesta_id),
     spotmiClave: otroDestino ? null : s(f.spotmi_clave),
+    spotmiEventoId: otroDestino ? null : s(f.spotmi_evento_id),
     spotmiConsultado: s(f.spotmi_consultado),
     igEstado: s(f.ig_estado) as Evento["igEstado"],
     huella: String(f.huella),
@@ -420,6 +423,7 @@ export type NuevoEvento = Omit<
   | "spotmiEstado"
   | "spotmiPropuestaId"
   | "spotmiClave"
+  | "spotmiEventoId"
   | "spotmiConsultado"
   | "igEstado"
   | "huella"
@@ -852,12 +856,13 @@ export function confirmarImagen(id: string, revision: number) {
     return actualizar(id, { imagen_confirmada: 1, imagen_permiso: permiso.slice(0, 500) });
   });
 }
-export function marcarSpotmi(id: string, cambios: { estado?: Evento["spotmiEstado"]; propuestaId?: string | null; clave?: string | null }) {
+export function marcarSpotmi(id: string, cambios: { estado?: Evento["spotmiEstado"]; propuestaId?: string | null; clave?: string | null; eventoWeb?: string | null }) {
   return actualizar(id, {
+    ...(cambios.eventoWeb !== undefined ? { spotmi_evento_id: cambios.eventoWeb } : {}),
     ...(cambios.estado !== undefined ? { spotmi_estado: cambios.estado } : {}),
     ...(cambios.propuestaId !== undefined ? { spotmi_propuesta_id: cambios.propuestaId } : {}),
     ...(cambios.clave !== undefined ? { spotmi_clave: cambios.clave } : {}),
-    ...(cambios.clave || cambios.propuestaId ? { spotmi_destino: destinoSpotmi() } : {}),
+    ...(cambios.clave || cambios.propuestaId || cambios.eventoWeb ? { spotmi_destino: destinoSpotmi() } : {}),
     spotmi_consultado: ahoraIso(),
   });
 }
@@ -876,7 +881,7 @@ export function archivarEnvioDeOtroDestino(id: string) {
     nuevoDestino: destinoSpotmi(),
   });
   base()
-    .prepare("update eventos set spotmi_estado = null, spotmi_propuesta_id = null, spotmi_clave = null, spotmi_destino = null where id = ?")
+    .prepare("update eventos set spotmi_estado = null, spotmi_propuesta_id = null, spotmi_clave = null, spotmi_evento_id = null, spotmi_destino = null where id = ?")
     .run(id);
   return true;
 }

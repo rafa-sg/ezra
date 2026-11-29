@@ -2456,5 +2456,15 @@
   "g_ev_iaPortadaAcepto": "I understand this is an AI-generated image and want to use it as the cover",
   "g_ev_iaPortadaSinAceptar": "If you leave it unchecked, the event is published without a cover.",
   "g_c_imagenesPeriodo": "AI images",
-  "g_ev_ia_hoySinLimite": "today · no limit"
+  "g_ev_ia_hoySinLimite": "today · no limit",
+  "g_ev_traerSpotmi": "Bring events from Spotmi",
+  "g_ev_traerSpotmiAyuda": "Brings the events already on the Spotmi website so you can add images and full information. Nothing is deleted or duplicated on the website.",
+  "g_ev_traidosSpotmi": "{web} events on the website: {nuevos} new in Ezrá and {enlazados} already linked. Complete them, approve them and use “Update on Spotmi”.",
+  "g_ev_actualizarSpotmi": "Update on Spotmi",
+  "g_ev_actualizarSpotmiAyuda": "Replaces this event's image and information on the website with the version approved in Ezrá.",
+  "g_ev_actualizarSpotmiAviso": "The same website event is updated (nothing is created or deleted): image, description, venue, time, price, tickets and end date. Title and date don't change. An image not uploaded by Ezrá is never replaced.",
+  "g_ev_actualizarAprobar": "Approve the event before updating it.",
+  "g_ev_actualizarSinImagen": "No confirmed image: only the information will be updated.",
+  "g_ev_actualizarConfirmar": "Type ACTUALIZAR to confirm",
+  "g_ev_actualizadoSpotmi": "Event updated on Spotmi."
 }

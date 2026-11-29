@@ -138,6 +138,7 @@ export function SeccionEventos({
   const [publication, setPublication] = useState<{ event: EventoVista; confirmation: string; aceptarIA: boolean } | null>(null);
   const [portada, setPortada] = useState<{ event: EventoVista; confirmation: string; aceptarIA: boolean } | null>(null);
   const [borrarVencidos, setBorrarVencidos] = useState<string | null>(null);
+  const [actualizarWeb, setActualizarWeb] = useState<{ event: EventoVista; confirmation: string; aceptarIA: boolean } | null>(null);
   const [editando, setEditando] = useState<{ evento: EventoVista; form: Formulario } | null>(null);
   const [descartando, setDescartando] = useState<{ evento: EventoVista; motivo: string } | null>(
     null,
@@ -396,6 +397,21 @@ export function SeccionEventos({
     } catch (e) {
       setError((e as Error).message);
       return false;
+    } finally {
+      setOcupado(false);
+      await cargar();
+    }
+  }
+  /** Trae los eventos que ya están en la web de Spotmi para completarlos aquí. */
+  async function traerDeSpotmi() {
+    setOcupado(true);
+    setError("");
+    try {
+      const r = await pedir<{ traidos: { web: number; nuevos: string[]; enlazados: string[]; yaEnlazados: number } }>("/api/granjas/eventos", { accion: "traer_spotmi" });
+      const t = r.traidos;
+      setAviso(g("ev_traidosSpotmi").replace("{web}", String(t.web)).replace("{nuevos}", String(t.nuevos.length)).replace("{enlazados}", String(t.enlazados.length + t.yaEnlazados)));
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
       setOcupado(false);
       await cargar();
@@ -727,6 +743,12 @@ export function SeccionEventos({
               <Imagen size={15} />
               {g("ev_img_completar")} ({datos.sinImagen.length})
             </button>
+            {datos.spotmiPublicacion && (
+              <button className="ep-boton" disabled={ocupado} onClick={() => void traerDeSpotmi()} title={g("ev_traerSpotmiAyuda")}>
+                <Send size={15} />
+                {g("ev_traerSpotmi")}
+              </button>
+            )}
             {/* Sin Gemini con facturación, el lote genera con Astra (Codex) usando el mismo prompt. */}
             {(() => {
               const conGemini = datos.imagenesIA.activa && !datos.imagenesIA.aviso;
@@ -1372,6 +1394,17 @@ export function SeccionEventos({
                     {g("ev_enviarSpotmi")}
                   </button>
                 )}
+                {e.spotmiEstado === "aceptado" && (
+                  <button
+                    className="ep-boton ep-primario"
+                    disabled={ocupado || !datos.spotmiPublicacion}
+                    title={datos.spotmiPublicacion ? g("ev_actualizarSpotmiAyuda") : g("ev_publicacionNoHabilitada")}
+                    onClick={() => { setAbierto(null); setActualizarWeb({ event: e, confirmation: "", aceptarIA: false }); }}
+                  >
+                    <Send size={15} />
+                    {g("ev_actualizarSpotmi")}
+                  </button>
+                )}
                 {e.spotmiEstado === "aceptado" && e.spotmiClave?.startsWith("ezra-publicar-") && (
                   <button
                     className="ep-boton"
@@ -1602,6 +1635,38 @@ export function SeccionEventos({
               <input value={publication.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setPublication({ ...publication, confirmation: e.target.value })} />
             </label>
             <button className="ep-boton ep-primario" type="submit" disabled={ocupado || publication.confirmation !== "PUBLICAR"}>{g("ev_publicarSpotmi")}</button>
+          </form>
+        )}
+      </Modal>
+      <Modal open={Boolean(actualizarWeb)} onClose={() => { if (!ocupado) setActualizarWeb(null); }} label={g("ev_actualizarSpotmi")} className="ep-modal">
+        {actualizarWeb && (
+          <form className="eg-guia" onSubmit={async (event) => {
+            event.preventDefault();
+            if (await accion({ accion: "actualizar_spotmi", id: actualizarWeb.event.id, confirmation: actualizarWeb.confirmation, aceptarIA: actualizarWeb.aceptarIA }, g("ev_actualizadoSpotmi")))
+              setActualizarWeb(null);
+          }}>
+            <h2>{g("ev_actualizarSpotmi")}</h2>
+            <p>{g("ev_actualizarSpotmiAviso")}</p>
+            <strong>{actualizarWeb.event.titulo}</strong>
+            <p>{actualizarWeb.event.fecha} {actualizarWeb.event.hora} · {actualizarWeb.event.lugar}</p>
+            <p>{actualizarWeb.event.descripcion}</p>
+            {actualizarWeb.event.estado !== "aprobado" && <p className="ep-error">{g("ev_actualizarAprobar")}</p>}
+            {actualizarWeb.event.imagenMedioId && actualizarWeb.event.imagenTipo === "ia"
+              ? <AvisoPortadaIA
+                  medioId={actualizarWeb.event.imagenMedioId}
+                  titulo={actualizarWeb.event.titulo}
+                  aceptado={actualizarWeb.aceptarIA}
+                  disabled={ocupado}
+                  onChange={(aceptarIA) => setActualizarWeb({ ...actualizarWeb, aceptarIA })}
+                  g={g}
+                />
+              : actualizarWeb.event.imagenMedioId && actualizarWeb.event.imagenConfirmada
+                ? <img src={`/api/granjas/medios/${actualizarWeb.event.imagenMedioId}`} alt={actualizarWeb.event.titulo} style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
+                : <p>{g("ev_actualizarSinImagen")}</p>}
+            <label>{g("ev_actualizarConfirmar")}
+              <input value={actualizarWeb.confirmation} disabled={ocupado} autoComplete="off" onChange={(e) => setActualizarWeb({ ...actualizarWeb, confirmation: e.target.value })} />
+            </label>
+            <button className="ep-boton ep-primario" type="submit" disabled={ocupado || actualizarWeb.confirmation !== "ACTUALIZAR" || actualizarWeb.event.estado !== "aprobado"}>{g("ev_actualizarSpotmi")}</button>
           </form>
         )}
       </Modal>

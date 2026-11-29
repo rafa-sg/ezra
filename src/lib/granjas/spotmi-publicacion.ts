@@ -23,7 +23,7 @@ const PERMISO_IA = "Imagen ilustrativa generada con IA por Ezrá (sin derechos d
  *  - una referencia IA, sólo si el propietario aceptó el aviso (`aceptarIA`). Sin esa aceptación
  *    el evento se publica sin portada. El hash incluye la portada, su permiso y si es IA.
  */
-function portadaPublicable(event: Evento, opciones: { aceptarIA?: boolean } = {}) {
+export function portadaPublicable(event: Evento, opciones: { aceptarIA?: boolean } = {}) {
   const ia = event.imagenTipo === "ia";
   const media = !event.imagenMedioId ? null
     : ia ? (opciones.aceptarIA ? leerMedio(event.imagenMedioId) : null)
@@ -46,7 +46,7 @@ export function preparePublication(event: Evento, opciones: { aceptarIA?: boolea
 }
 
 /** Sube una portada al bucket con ruta inmutable por contenido y cuenta (un reintento no sobrescribe). */
-async function subirPortada(request: Solicitar, access: string, coverPath: string, mime: string, bytes: Buffer) {
+export async function subirPortada(request: Solicitar, access: string, coverPath: string, mime: string, bytes: Buffer) {
   let response: Response;
   try {
     response = await request(`${supabase()}/storage/v1/object/eventos/${coverPath}`, {

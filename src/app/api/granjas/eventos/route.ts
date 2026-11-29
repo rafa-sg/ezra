@@ -1,3 +1,4 @@
+import { actualizarEnSpotmi, traerEventosDeSpotmi } from "@/lib/granjas/spotmi-web";
 import { z } from "zod";
 import { serverTiming } from "@/lib/server-timing";
 import { summarizeEvent } from "@/lib/event-summary";
@@ -93,6 +94,9 @@ const accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("publicar_spotmi"), id, revision, confirmation: z.literal("PUBLICAR"), aceptarIA: z.boolean().default(false) }),
   z.object({ accion: z.literal("portada_spotmi"), id, confirmation: z.literal("PORTADA"), aceptarIA: z.boolean().default(false) }),
   z.object({ accion: z.literal("borrar_vencidos"), confirmation: z.literal("BORRAR") }),
+  // Eventos que ya están en la web: traerlos para completarlos y actualizarlos en su lugar.
+  z.object({ accion: z.literal("traer_spotmi") }),
+  z.object({ accion: z.literal("actualizar_spotmi"), id, confirmation: z.literal("ACTUALIZAR"), aceptarIA: z.boolean().default(false) }),
   z.object({ accion: z.literal("consultar_spotmi"), id: id.optional() }),
 ]);
 const dia = z.string().refine(diaValido).nullable();
@@ -167,6 +171,14 @@ export async function POST(request: Request) {
     if (a.accion === "publicar_spotmi") {
       const { usuario } = await propietario();
       return Response.json({ evento: await publishEventToSpotmi(a.id, { revision: a.revision, confirmation: a.confirmation, actor: usuario, aceptarIA: a.aceptarIA }) });
+    }
+    if (a.accion === "traer_spotmi") {
+      const { usuario } = await propietario();
+      return Response.json({ traidos: await traerEventosDeSpotmi(usuario) });
+    }
+    if (a.accion === "actualizar_spotmi") {
+      const { usuario } = await propietario();
+      return Response.json({ evento: await actualizarEnSpotmi(a.id, { confirmation: a.confirmation, actor: usuario, aceptarIA: a.aceptarIA }) });
     }
     if (a.accion === "borrar_vencidos") {
       const { usuario } = await propietario();

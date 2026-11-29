@@ -547,6 +547,11 @@ const migraciones: string[] = [
   update eventos set spotmi_destino = 'nwcmrcgfhdufnaomzkmz.supabase.co'
     where spotmi_propuesta_id is not null or spotmi_clave is not null;
   `,
+  // 18 · Evento de la web de Spotmi (events.id) al que corresponde cada evento de Ezrá: los publicados
+  // por Ezrá y los que ya estaban en la web y se trajeron para completarlos.
+  `
+  alter table eventos add column spotmi_evento_id text;
+  `,
 ];
 
 export const versionEsquema = migraciones.length;

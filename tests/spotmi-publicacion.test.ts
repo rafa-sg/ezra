@@ -22,6 +22,7 @@ const actor = "owner-test";
 const calls: { url: string; body: Record<string, unknown> }[] = [];
 const receipts = new Map<string, { id: string; estado: string; evento: string }>();
 const ok = (body: object) => Response.json(body);
+const webEvents: Record<string, unknown>[] = [];
 const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
 before(async () => {
   await mkdir(process.env.EZRA_DATA_DIR!, { recursive: true });
@@ -45,6 +46,8 @@ before(async () => {
       if (loseResponse) throw new TypeError("Network response lost after commit");
       return ok(receipts.get(body.clave)!);
     }
+    if (url.includes("/rest/v1/events?")) return ok(webEvents);
+    if (url.endsWith("/ezra_actualizar_evento")) return ok({ estado: "aplicada", evento: body.evento, portada: body.portada_ruta });
     return new Response("{}", { status: 404 });
   });
 });
@@ -160,4 +163,46 @@ test("un envío a otro proyecto de Supabase (desarrollo) no bloquea publicar en 
   assert.equal(detalle.destino, "nwcmrcgfhdufnaomzkmz.supabase.co");
   assert.equal(detalle.propuesta, sent.spotmiPropuestaId);
   assert.equal(detalle.nuevoDestino, "prueba.supabase.co");
+});
+
+test("eventos de la web: se traen sin duplicar y se actualizan en su lugar con imagen IA aceptada", async () => {
+  const web = await import("../src/lib/granjas/spotmi-web");
+  assert.equal(web.diaWeb("2026-12-01T00:00:00+00:00"), "2026-12-01");
+  assert.equal(web.diaWeb("2026-11-29T06:00:00+00:00"), "2026-11-29");
+  assert.equal(web.franjaDelDia("19:30"), "noche");
+  assert.equal(web.franjaDelDia("09:00"), "manana");
+  const webId = "eab06df4-2def-46b1-95ea-56e5747a52f3";
+  webEvents.push({ id: webId, title: "Villa navideña web", description: null, date: `${future}T00:00:00+00:00`, end_date: null, time_of_day: null, venue: "San Salvador", municipality: null, department: "San Salvador", category: null, price_from: null, website: null, source_id: "21975", source_url: "https://elsalvador.travel/esp/event/villa-navidena/", cover_image_url: null });
+  const first = await web.traerEventosDeSpotmi(actor);
+  assert.equal(first.nuevos.length, 1);
+  const again = await web.traerEventosDeSpotmi(actor);
+  assert.equal(again.nuevos.length, 0);
+  assert.equal(again.yaEnlazados, 1);
+  const local = events.leerEvento(first.nuevos[0]);
+  assert.equal(local.spotmiEstado, "aceptado");
+  assert.equal(local.spotmiEventoId, webId);
+  assert.equal(local.estadoVisible, "aceptado");
+  // Se puede completar: editar no está bloqueado.
+  const edited = events.editarEvento(local.id, local.revision, { ...local, descripcion: "Villa con luces y música.", hora: "18:00", precio: "Gratis" });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l1sAAAAASUVORK5CYII=", "base64");
+  const generated = await media.guardarMedio(png, { nombre: "IA villa", procedencia: { origen: "ia", nota: "Prueba" }, licencia: "IA", generado: true });
+  events.ponerImagenFuente(edited.id, generated.id, "", "Imagen de referencia generada con IA", { tipo: "ia", ia: { prompt: "p", negativo: "n", version: "v1", modelo: "prueba" } });
+  const withImage = events.leerEvento(edited.id);
+  await assert.rejects(web.actualizarEnSpotmi(withImage.id, { confirmation: "ACTUALIZAR", actor, aceptarIA: true }), /Aprueba/);
+  const ready = events.aprobarEvento(withImage.id, withImage.revision);
+  await assert.rejects(web.actualizarEnSpotmi(ready.id, { confirmation: "SI", actor }), /ACTUALIZAR/);
+  await web.actualizarEnSpotmi(ready.id, { confirmation: "ACTUALIZAR", actor, aceptarIA: true });
+  const request = calls.filter((c) => c.url.endsWith("/ezra_actualizar_evento")).at(-1)!;
+  assert.equal(request.body.evento, webId);
+  assert.match(String(request.body.clave), new RegExp(`^ezra-actualizar-${webId}-[a-f0-9]{64}$`));
+  assert.match(String(request.body.portada_ruta), /^ezra\/10000000-0000-4000-8000-000000000001\/[a-f0-9]{64}\.png$/);
+  const datos = request.body.datos as Record<string, unknown>;
+  assert.equal(datos.franja, "noche");
+  assert.equal(datos.precio_desde, 0);
+  assert.match(String(datos.descripcion), /Imagen ilustrativa generada con IA/);
+  // Sin aceptar el aviso IA: sólo información, sin portada.
+  await web.actualizarEnSpotmi(ready.id, { confirmation: "ACTUALIZAR", actor });
+  const second = calls.filter((c) => c.url.endsWith("/ezra_actualizar_evento")).at(-1)!;
+  assert.equal(second.body.portada_ruta, null);
+  assert.doesNotMatch(String((second.body.datos as Record<string, unknown>).descripcion), /generada con IA/);
 });

@@ -2456,5 +2456,15 @@
   "g_ev_iaPortadaAcepto": "Entiendo que es una imagen generada por IA y quiero usarla como portada",
   "g_ev_iaPortadaSinAceptar": "Si no lo marcas, el evento se publica sin portada.",
   "g_c_imagenesPeriodo": "imágenes IA",
-  "g_ev_ia_hoySinLimite": "hoy · sin límite"
+  "g_ev_ia_hoySinLimite": "hoy · sin límite",
+  "g_ev_traerSpotmi": "Traer eventos de Spotmi",
+  "g_ev_traerSpotmiAyuda": "Trae los eventos que ya están en la web de Spotmi para ponerles imagen e información completa. No borra ni duplica nada en la web.",
+  "g_ev_traidosSpotmi": "{web} eventos en la web: {nuevos} nuevos en Ezrá y {enlazados} ya enlazados. Complétalos, apruébalos y usa «Actualizar en Spotmi».",
+  "g_ev_actualizarSpotmi": "Actualizar en Spotmi",
+  "g_ev_actualizarSpotmiAyuda": "Reemplaza en la web la imagen y la información de este evento por la versión aprobada en Ezrá.",
+  "g_ev_actualizarSpotmiAviso": "Se actualizará el mismo evento de la web (no se crea otro ni se borra): imagen, descripción, lugar, hora, precio, boletos y fecha de cierre. El título y la fecha no cambian. Una imagen que no subió Ezrá nunca se reemplaza.",
+  "g_ev_actualizarAprobar": "Aprueba el evento antes de actualizarlo.",
+  "g_ev_actualizarSinImagen": "Sin imagen confirmada: sólo se actualizará la información.",
+  "g_ev_actualizarConfirmar": "Escribe ACTUALIZAR para confirmar",
+  "g_ev_actualizadoSpotmi": "Evento actualizado en Spotmi."
 }

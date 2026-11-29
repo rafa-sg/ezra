@@ -142,6 +142,12 @@
   background: var(--ep-hecho-fondo, #ecfdf3);
   color: var(--ep-hecho, #067647);
 }
+/* Aceptado en Spotmi: verde fuerte, ya está en la web. */
+.azra .ev-pill-aceptado {
+  background: #16a34a;
+  color: #fff;
+  font-weight: 600;
+}
 .azra .ev-pill-nuevo {
   background: var(--ep-seleccion);
   color: var(--ep-texto);
