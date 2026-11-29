@@ -436,3 +436,20 @@
   font-weight: 600;
   letter-spacing: 0.01em;
 }
+
+/* Viñeta en la miniatura: el evento ya está en la web de Spotmi */
+.azra .ev-badge-spotmi {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.azra .ev-badge-spotmi.ev-badge-traido {
+  background: #1e3a5f;
+}

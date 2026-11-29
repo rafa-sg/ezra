@@ -2469,5 +2469,7 @@
   "g_ev_actualizadoSpotmi": "Event updated on Spotmi.",
   "g_ev_img_completarIA": "Complete images with AI",
   "g_ev_img_completarIAAyuda": "Generates now the AI image for each event without an image, from its prompt, and sets it on the event. Never replaces posters or photos.",
-  "g_ev_badgeIA": "⚠️ AI-generated image"
+  "g_ev_badgeIA": "⚠️ AI-generated image",
+  "g_ev_badgeEnSpotmi": "🌐 On Spotmi · published by Ezrá",
+  "g_ev_badgeTraidoSpotmi": "🌐 Brought from Spotmi"
 }

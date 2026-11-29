@@ -169,6 +169,12 @@ export function FilaEvento({
           </span>
         )}
         {e.imagenMedioId && !rota && e.imagenTipo === "ia" && <span className="ev-badge-ia">{g("ev_badgeIA")}</span>}
+        {/* Viñeta: el evento ya está en la web de Spotmi (traído de allí o publicado por Ezrá). */}
+        {e.estadoVisible === "aceptado" && (
+          <span className={`ev-badge-spotmi ${e.origen === "importacion" && !e.spotmiPropuestaId ? "ev-badge-traido" : ""}`}>
+            {e.origen === "importacion" && !e.spotmiPropuestaId ? g("ev_badgeTraidoSpotmi") : g("ev_badgeEnSpotmi")}
+          </span>
+        )}
       </div>
       <div className="ev-fila-cuerpo">
         <h3 className="ev-titulo">

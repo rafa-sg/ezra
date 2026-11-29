@@ -24,6 +24,8 @@ export type EventSummary = Pick<
   | "imagenBaja"
   | "confianza"
   | "spotmiPropuestaId"
+  | "spotmiEventoId"
+  | "origen"
   | "descripcion"
 > & { sourceAccount: string; changesCount: number };
 
@@ -51,6 +53,8 @@ export function summarizeEvent(event: Evento): EventSummary {
     imagenBaja: event.imagenBaja,
     confianza: event.confianza,
     spotmiPropuestaId: event.spotmiPropuestaId,
+    spotmiEventoId: event.spotmiEventoId,
+    origen: event.origen,
     descripcion: event.descripcion,
     sourceAccount: source?.cuenta ?? "",
     changesCount: event.cambios.length,
