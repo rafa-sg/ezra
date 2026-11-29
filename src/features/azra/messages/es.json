@@ -2466,5 +2466,8 @@
   "g_ev_actualizarAprobar": "Aprueba el evento antes de actualizarlo.",
   "g_ev_actualizarSinImagen": "Sin imagen confirmada: sólo se actualizará la información.",
   "g_ev_actualizarConfirmar": "Escribe ACTUALIZAR para confirmar",
-  "g_ev_actualizadoSpotmi": "Evento actualizado en Spotmi."
+  "g_ev_actualizadoSpotmi": "Evento actualizado en Spotmi.",
+  "g_ev_img_completarIA": "Completar imágenes con IA",
+  "g_ev_img_completarIAAyuda": "Genera ahora la imagen IA de cada evento sin imagen, con su prompt, y la pone en el evento. No reemplaza afiches ni fotos.",
+  "g_ev_badgeIA": "⚠️ Imagen generada con IA"
 }

@@ -2466,5 +2466,8 @@
   "g_ev_actualizarAprobar": "Approve the event before updating it.",
   "g_ev_actualizarSinImagen": "No confirmed image: only the information will be updated.",
   "g_ev_actualizarConfirmar": "Type ACTUALIZAR to confirm",
-  "g_ev_actualizadoSpotmi": "Event updated on Spotmi."
+  "g_ev_actualizadoSpotmi": "Event updated on Spotmi.",
+  "g_ev_img_completarIA": "Complete images with AI",
+  "g_ev_img_completarIAAyuda": "Generates now the AI image for each event without an image, from its prompt, and sets it on the event. Never replaces posters or photos.",
+  "g_ev_badgeIA": "⚠️ AI-generated image"
 }

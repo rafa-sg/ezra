@@ -81,7 +81,8 @@ const accion = z.discriminatedUnion("accion", [
     prompt: z.string().trim().max(2000).optional(),
     forzar: z.boolean().default(false),
     regenerar: z.boolean().default(false),
-    proveedor: z.enum(["gemini", "astra"]).default("gemini"),
+    // «auto»: Gemini si tiene facturación; si no, Astra (Codex con ChatGPT).
+    proveedor: z.enum(["gemini", "astra", "auto"]).default("gemini"),
   }),
   // «Pegar enlace»: un video o post (TikTok, Instagram…) con los datos escritos a mano. Ezra no abre ese enlace.
   z.object({ accion: z.literal("pegar_enlace"), datos: enlaceManualSchema }),
@@ -253,7 +254,9 @@ export async function POST(request: Request) {
     }
     if (a.accion === "referencia_subida") return Response.json({ evento: ponerReferenciaSubida(a.id, a.medioId) });
     if (a.accion === "generar_referencia") {
-      const r = await generarReferencia(a.id, { prompt: a.prompt, forzar: a.forzar, regenerar: a.regenerar, proveedor: a.proveedor });
+      const gemini = a.proveedor === "auto" ? await estadoImagenesIA() : null;
+      const proveedor = a.proveedor !== "auto" ? a.proveedor : gemini!.activa && !gemini!.aviso ? "gemini" : "astra";
+      const r = await generarReferencia(a.id, { prompt: a.prompt, forzar: a.forzar, regenerar: a.regenerar, proveedor });
       if (!r.ok) throw new WorkflowError(r.motivo, "facturacion" in r && r.facturacion ? 402 : 422);
       return Response.json({ evento: leerEvento(a.id), resultado: r });
     }

@@ -328,6 +328,26 @@ export function SeccionEventos({
     setLote((l) => (l ? { ...l, activo: false } : l));
     await cargar();
   }
+  /** «Completar imágenes con IA»: genera de una vez la imagen IA (con el prompt de cada evento) de los que no tienen imagen. */
+  async function completarConIA(ids: string[]) {
+    detener.current = false;
+    setError("");
+    setLote({ total: ids.length, hechos: [], activo: true });
+    for (const id of ids) {
+      if (detener.current) break;
+      const titulo = datos?.eventos.find((x) => x.id === id)?.titulo ?? id;
+      let r: ResultadoImagen;
+      try {
+        const respuesta = await pedir<{ resultado: { motivo: string } }>("/api/granjas/eventos", { accion: "generar_referencia", id, proveedor: "auto" });
+        r = { id, titulo, estado: "ia", motivo: respuesta.resultado.motivo };
+      } catch (e) {
+        r = { id, titulo, estado: "sin_imagen", motivo: (e as Error).message };
+      }
+      setLote((l) => (l ? { ...l, hechos: [...l.hechos, r] } : l));
+    }
+    setLote((l) => (l ? { ...l, activo: false } : l));
+    await cargar();
+  }
   async function importar(file: File) {
     setOcupado(true);
     setError("");
@@ -714,6 +734,22 @@ export function SeccionEventos({
               <Imagen size={15} />
               {g("ev_img_completar")} ({datos.sinImagen.length})
             </button>
+            {(() => {
+              // Sólo los que no tienen ninguna imagen: la IA nunca reemplaza un afiche ni una foto.
+              const sinNada = datos.sinImagen.filter((id) => !datos.eventos.find((x) => x.id === id)?.imagenTipo);
+              const activa = datos.imagenesIA.activa || datos.imagenesAstra.activa;
+              return (
+                <button
+                  className="ep-boton ep-primario"
+                  disabled={ocupado || Boolean(lote?.activo) || !sinNada.length || !activa}
+                  onClick={() => void completarConIA(sinNada)}
+                  title={activa ? g("ev_img_completarIAAyuda") : datos.imagenesAstra.motivo}
+                >
+                  <Imagen size={15} />
+                  {g("ev_img_completarIA")} ({sinNada.length})
+                </button>
+              );
+            })()}
             {datos.spotmiPublicacion && (
               <button className="ep-boton" disabled={ocupado} onClick={() => void traerDeSpotmi()} title={g("ev_traerSpotmiAyuda")}>
                 <Send size={15} />

@@ -168,6 +168,7 @@ export function FilaEvento({
             <small>{categoria}</small>
           </span>
         )}
+        {e.imagenMedioId && !rota && e.imagenTipo === "ia" && <span className="ev-badge-ia">{g("ev_badgeIA")}</span>}
       </div>
       <div className="ev-fila-cuerpo">
         <h3 className="ev-titulo">

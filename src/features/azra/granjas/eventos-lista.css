@@ -419,3 +419,20 @@
   border-radius: 8px;
 }
 .azra .ev-aviso-ia p { margin: 0; font-size: 13px; }
+
+/* Aviso en la miniatura: la imagen fue generada con IA */
+.azra .ev-miniatura {
+  position: relative;
+}
+.azra .ev-badge-ia {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.78);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
