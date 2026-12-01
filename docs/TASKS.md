@@ -9,6 +9,7 @@
 - [ ] En la Mac: `npm run check`, `EZRA_DIST_DIR=.next-verificar npm run build` (restaurar `tsconfig.json` y `next-env.d.ts`) y pulsar «Rastrear ahora» en el Radar: si sale «despegue en …: …», ese es el motivo real (cuota, permiso del token, etc.).
 - [ ] Instalar el radar diario: `bash scripts/radar-instalar.sh` (y `sudo pmset repeat wakeorpoweron MTWRFSU 04:25:00` si quieres que despierte la Mac).
 - No se tocaron `data/` ni el servidor en marcha. `VideoYo/` y `generated_images/` quedaron fuera del commit.
+- [x] Confirmado en la Mac (1 dic, 09:45): 287/287 pruebas, build correcto, radar diario instalado. El rastreo nuevo guardó despegue (0,02×–0,69×) sin avisos: el «—» de ayer venía del código anterior en el servidor. Los videos viejos seguían en «—» porque la búsqueda solo trajo 3: ahora cada rastreo refresca también hasta 150 videos guardados del nicho (1 unidad por cada 50).
 
 ## 2026-11-29 · Radar Viral, Perfiles Multired y Laboratorio de Prompts (Relevo)
 

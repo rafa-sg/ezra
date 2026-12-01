@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { leerJson, type Secreto, type Solicitar, youtubeApi } from "../granjas/adaptadores";
-import { guardarPerfil, guardarVideoRadar } from "./almacen";
+import { guardarPerfil, guardarVideoRadar, listarVideos } from "./almacen";
 import type { PerfilRadar, VideoRadar } from "./modelo";
 
 const respuestaPlaylist = z.object({
@@ -321,11 +321,22 @@ export async function rastrearNichoYoutube(
   // Si las dos búsquedas fallaron (cuota, permiso, red) se avisa en vez de decir «0 videos».
   if (fallos.length === 2) throw new Error(`YouTube no respondió: ${fallos[0]}`);
 
-  return procesarVideosDetalle(
-    ids,
-    secreto,
-    solicitar,
-    { nichoId: nicho.id, avisar },
-    ahora,
-  );
+  // Los videos ya guardados del nicho que la búsqueda de hoy no trajo también se refrescan: vistas y
+  // despegue al día por 1 unidad de cuota cada 50 (la búsqueda cuesta 100). Sin esto, los videos
+  // recolectados antes del cálculo del despegue se quedaban en «—» (1 dic).
+  const nuevos = new Set(ids);
+  const guardados = listarVideos({ nichoId: nicho.id, plataforma: "youtube", limite: maxRefrescar })
+    .map((v) => v.externoId)
+    .filter((id) => !nuevos.has(id));
+  const todos = [...ids, ...guardados];
+  const resultado: VideoRadar[] = [];
+  for (let i = 0; i < todos.length; i += 50) {
+    resultado.push(
+      ...(await procesarVideosDetalle(todos.slice(i, i + 50), secreto, solicitar, { nichoId: nicho.id, avisar }, ahora)),
+    );
+  }
+  return resultado;
 }
+
+/** Tope de videos guardados que se refrescan por nicho en cada rastreo (3 lecturas de 50). */
+const maxRefrescar = 150;

@@ -120,6 +120,36 @@ test("despegue: sin promedio del canal queda en 0 (sin dato), nunca un 2.5× inv
   assert.match(avisos[1] ?? "", /1 de 2 canales/);
 });
 
+test("rastreo de nicho: también refresca los videos ya guardados que la búsqueda no trajo (despegue al día)", async () => {
+  const { rastrearNichoYoutube } = await import("../src/lib/radar/youtube-radar");
+  const nicho = almacen.crearNicho({ nombre: "Refresco", palabrasClave: ["frutas"] });
+  const canal = "UC" + "c".repeat(22);
+  const viejo = "viejoVideo1";
+  // Guardado antes del cálculo del despegue: quedó en 0 («—»).
+  almacen.guardarVideoRadar(
+    { nichoId: nicho.id, plataforma: "youtube", externoId: viejo, url: `https://www.youtube.com/watch?v=${viejo}`, titulo: "Viejo", publicado: haceHoras(48), vistas: 1_000, expira: "2099-01-01T00:00:00Z", origenCaptura: "api_youtube" },
+    null,
+    ahora,
+  );
+  const pedidos: string[] = [];
+  const responder = (cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status: 200, headers: { "Content-Type": "application/json" } });
+  const video = (id: string, vistas: number) => ({ id, snippet: { title: id, channelTitle: "Canal", channelId: canal, publishedAt: haceHoras(48) }, statistics: { viewCount: String(vistas) } });
+  const solicitar = async (url: string) => {
+    pedidos.push(url);
+    if (url.includes("/search?")) return responder({ items: [{ id: { videoId: "nuevoVideo1" } }] });
+    if (url.includes("/videos?")) return responder({ items: [video("nuevoVideo1", 9_000), video(viejo, 6_000)] });
+    if (url.includes("/channels?")) return responder({ items: [{ id: canal, statistics: { viewCount: "300000", videoCount: "100" } }] });
+    return responder({});
+  };
+  const r = await rastrearNichoYoutube({ id: nicho.id, nombre: nicho.nombre, palabrasClave: ["frutas"], ventanaDias: 7 }, { acceso: "x" }, solicitar, ahora);
+  assert.equal(r.length, 2);
+  const detalle = pedidos.find((u) => u.includes("/videos?")) ?? "";
+  assert.match(decodeURIComponent(detalle), /nuevoVideo1,viejoVideo1/);
+  const guardado = almacen.listarVideos({ nichoId: nicho.id }).find((v) => v.externoId === viejo);
+  assert.equal(guardado?.vistas, 6_000);
+  assert.equal(guardado?.ratioDespegue, 2); // 6.000 ÷ promedio del canal 3.000
+});
+
 test("versión propia: el video del Laboratorio pasa por tu revisión y deja la vista previa lista, sin publicar", { skip: !process.env.PATH?.split(":").some((d) => existsSync(path.join(d, "ffmpeg"))) }, async () => {
   const { execFileSync } = await import("node:child_process");
   const { readFile } = await import("node:fs/promises");
