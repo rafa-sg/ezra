@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Plantilla del LaunchAgent de Ezra web (producción, puerto 3100) para ezra.spotmi.com.sv.
+  No se usa tal cual: scripts/tunel-instalar.sh reemplaza __NODE__, __PROYECTO__, __PATH__, __LOG__
+  y __TRABAJADOR__. Arranca al iniciar sesión y launchd lo levanta si se cae.
+  Las claves se leen de .env.tunel.local (y del resto de .env*.local); aquí no hay ninguna.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.spotmi.ezra.web</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>--env-file=.env.tunel.local</string>
+    <string>node_modules/next/dist/bin/next</string>
+    <string>start</string>
+    <string>--hostname</string>
+    <string>127.0.0.1</string>
+    <string>--port</string>
+    <string>3100</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__PROYECTO__</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <key>NODE_ENV</key>
+    <string>production</string>
+    <key>EZRA_GRANJAS_TRABAJADOR</key>
+    <string>__TRABAJADOR__</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>StandardOutPath</key>
+  <string>__LOG__</string>
+  <key>StandardErrorPath</key>
+  <string>__LOG__</string>
+</dict>
+</plist>

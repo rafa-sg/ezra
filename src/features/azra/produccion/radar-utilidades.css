@@ -1,0 +1,65 @@
+/*
+ * Utilidades de maquetación para Radar viral y Laboratorio de prompts.
+ * Los componentes se escribieron con nombres de clase estilo Tailwind, que este proyecto
+ * no usa; aquí se definen solo los que usan, con los colores del tema (claro y oscuro)
+ * y limitados a esas dos pantallas para no tocar el resto del Estudio.
+ */
+.azra :is(.ez-radar-layout, .ez-lab-layout) .flex { display: flex; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .flex-col { flex-direction: column; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .flex-1 { flex: 1 1 0%; min-width: 0; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .items-center { align-items: center; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .gap-0\.5 { gap: 0.125rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .gap-1 { gap: 0.25rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .gap-2 { gap: 0.5rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .gap-4 { gap: 1rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .p-3 { padding: 0.75rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .p-8 { padding: 2rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .pl-4 { padding-left: 1rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .mt-1 { margin-top: 0.25rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .mt-2 { margin-top: 0.5rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .mb-1 { margin-bottom: 0.25rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .mb-2 { margin-bottom: 0.5rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .w-2 { width: 0.5rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .h-2 { height: 0.5rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .max-w-\[180px\] { max-width: 180px; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .max-h-40 { max-height: 10rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .overflow-y-auto { overflow-y: auto; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .whitespace-pre-wrap { white-space: pre-wrap; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .text-center { text-align: center; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .capitalize { text-transform: capitalize; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .italic { font-style: italic; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .list-disc { list-style: disc; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .hover\:underline:hover { text-decoration: underline; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .text-xs { font-size: 0.75rem; line-height: 1.1rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .text-sm { font-size: 0.875rem; line-height: 1.3rem; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .font-normal { font-weight: 400; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .font-medium { font-weight: 500; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .font-semibold { font-weight: 600; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .rounded-lg { border-radius: 10px; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .rounded-full { border-radius: 999px; }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .border { border: 1px solid var(--ep-borde); }
+
+/* Colores: grises → texto del tema; azul → acento/selección; estados → tokens del Estudio. */
+.azra :is(.ez-radar-layout, .ez-lab-layout) :is(.text-zinc-200, .text-zinc-300) { color: var(--ep-texto-2); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) :is(.text-zinc-400, .text-zinc-500, .text-zinc-600) { color: var(--ep-suave); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) :is(.text-blue-200, .text-blue-300, .text-blue-400) { color: var(--ep-texto); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .text-amber-400 { color: var(--ep-atencion, #b54708); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .text-red-400 { color: var(--ep-error, #b42318); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .text-green-400 { color: var(--ep-hecho, #067647); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .bg-blue-900\/30 { background: var(--ep-seleccion); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .bg-black\/40 { background: var(--ep-superficie-2); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) :is(.border-blue-500\/20, .border-blue-500\/30) { border-color: var(--ep-borde); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .bg-green-500 { background: var(--ep-hecho, #067647); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .bg-zinc-600 { background: var(--ep-suave); }
+.azra :is(.ez-radar-layout, .ez-lab-layout) .animate-spin { animation: ez-radar-giro 1s linear infinite; }
+
+@keyframes ez-radar-giro {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .azra :is(.ez-radar-layout, .ez-lab-layout) .animate-spin { animation: none; }
+}

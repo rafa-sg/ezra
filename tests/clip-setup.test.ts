@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { initialClipSetup, prepareClipSetup, clipSetupSchema } from "../src/lib/granjas/clip-setup";
+process.env.EZRA_DATA_DIR = path.resolve(`work/clip-setup-${process.pid}-${Date.now()}`);
+process.env.EZRA_GRANJAS_TRABAJADOR = "0";
+test("clip setup: practical controls persist to real settings and nodes without changing graph dependencies", async () => {
+  const store = await import("../src/lib/granjas/almacen");
+  const { promptMomentos } = await import("../src/lib/granjas/clips");
+  const farm = store.crearDesdeReceta("clips");
+  const initial = initialClipSetup(farm)!;
+  assert.equal(initial.minimo, 3);
+  const mediaId = "2fb0bd12-1bdb-4715-a0dd-028ba35b3535";
+  const ref = "da0d0722-dc29-465c-81ad-d3286f406bf3";
+  const patch = prepareClipSetup(farm, { ...initial, mediaIds: [mediaId], referenceId: ref, minimo: 2, maximo: 4, segundosMin: 20, segundosMax: 40, instructions: "Conserva las frases completas" });
+  const updated = store.actualizarGranja(farm.id, farm.revision, patch);
+  assert.equal(updated.ajustes.clips?.maximo, 4);
+  assert.equal(updated.grafo.nodos.find((n) => n.tipo === "medios")?.medios[0], mediaId);
+  assert.equal(updated.grafo.nodos.find((n) => n.agente === "virales")?.encargoId, ref);
+  assert.deepEqual(updated.grafo.aristas, farm.grafo.aristas);
+  assert.deepEqual(updated.grafo.nodos.filter((n) => n.tipo === "revision"), farm.grafo.nodos.filter((n) => n.tipo === "revision"));
+  assert.deepEqual(updated.canales, farm.canales);
+  const prompt = promptMomentos({}, 180, updated.ajustes.clips!, updated.grafo.nodos.find((n) => n.agente === "shorts")!.instrucciones);
+  assert.match(prompt, /20 a 40/); assert.match(prompt, /Conserva las frases completas/);
+  assert.deepEqual(initialClipSetup(updated), { ...initial, mediaIds: [mediaId], referenceId: ref, minimo: 2, maximo: 4, segundosMin: 20, segundosMax: 40, instructions: "Conserva las frases completas" });
+});
+test("clip setup: rejects inverted limits and refuses ambiguous custom graphs", async () => {
+  const store = await import("../src/lib/granjas/almacen");
+  const farm = store.crearDesdeReceta("clips"); const initial = initialClipSetup(farm)!;
+  assert.equal(clipSetupSchema.safeParse({ ...initial, minimo: 8, maximo: 1 }).success, false);
+  assert.equal(clipSetupSchema.safeParse({ ...initial, segundosMin: 60, segundosMax: 10 }).success, false);
+  const custom = { ...farm, grafo: { ...farm.grafo, nodos: [...farm.grafo.nodos, { ...farm.grafo.nodos.find((n) => n.tipo === "medios")!, id: crypto.randomUUID() }] } };
+  assert.equal(initialClipSetup(custom), null);
+  assert.throws(() => prepareClipSetup(custom, initial), /personalizados/);
+});

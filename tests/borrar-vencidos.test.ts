@@ -28,6 +28,8 @@ test("borrar vencidos: sólo los que ya pasaron y no se enviaron; deja respaldo 
   fijar(enviado.id, "2026-11-01");
   fijar(ayer.id, "2026-11-29");
   db.base().prepare("update eventos set spotmi_estado = 'aceptado', spotmi_propuesta_id = 'p1' where id = ?").run(enviado.id);
+  // El conteo del botón usa la misma regla que el borrado: el enviado a Spotmi se conserva.
+  assert.deepEqual(events.contarEventosVencidos("2026-11-29"), { borrables: 1, protegidos: 1 });
   const r = events.borrarEventosVencidos("propietario-prueba", "2026-11-29");
   assert.equal(r.borrados, 1);
   assert.ok(r.respaldo && existsSync(r.respaldo));
@@ -37,4 +39,5 @@ test("borrar vencidos: sólo los que ya pasaron y no se enviaron; deja respaldo 
   const audit = db.base().prepare("select detalle from auditoria where accion = 'evento.borrar_vencidos'").get() as { detalle: string };
   assert.equal(JSON.parse(audit.detalle).eventos[0].titulo, "Concierto que ya pasó");
   assert.equal(events.borrarEventosVencidos("propietario-prueba", "2026-11-29").borrados, 0);
+  assert.deepEqual(events.contarEventosVencidos("2026-11-29"), { borrables: 0, protegidos: 1 }, "tras borrar, el botón queda en 0");
 });

@@ -1,0 +1,83 @@
+/* Demostración de «Eventos de El Salvador»: mismo armazón que la de posts, en amarillo. */
+.azra .eventos-procedure { --ev: #c98a12; --ev-suave: #fff6dc; --ev-borde: #f1e2b5; color: #3a2f1c; background: #fffdf7; border-color: #f0e6c9; box-shadow: 0 12px 36px #7a5a120d; }
+.azra .eventos-procedure .rp-eyebrow { color: #9a7424; }
+.azra .eventos-procedure .rp-eyebrow > span { background: var(--ev); }
+.azra .eventos-procedure .rp-pause { border-color: var(--ev-borde); color: #6e5520; }
+.azra .eventos-procedure .rp-stages button { background: #faf4e3; color: #8f7f5c; }
+.azra .eventos-procedure .rp-stages button[aria-current] { background: var(--ev); color: #fff; box-shadow: 0 3px 10px #c98a1230; }
+.azra .eventos-procedure .rp-overall-progress { background: #f6edd2; }
+.azra .eventos-procedure .rp-overall-progress > i { background: var(--ev); }
+.azra .eventos-procedure .rp-studio, .azra .eventos-procedure .rp-library, .azra .eventos-procedure .rp-inspector { border-color: #f2ead2; }
+.azra .eventos-procedure .rp-panel-label small { background: var(--ev-suave); }
+.azra .eventos-procedure .rp-desk { background-color: #faf4e4; background-image: radial-gradient(#eadcb6 1px, transparent 1px); }
+.azra .eventos-procedure .rp-desk-bar { background: #fffdf7d9; border-color: #f0e4c4; color: #8f7f5c; }
+.azra .eventos-procedure .rp-desk-bar > span { display: flex; align-items: center; gap: 5px; }
+.azra .eventos-procedure .rp-cursor { color: var(--ev); }
+.azra .eventos-procedure .rp-import-progress { background: #f3e8c8; }
+.azra .eventos-procedure .rp-import-progress i { background: var(--ev); }
+.azra .eventos-procedure .rp-floating-note { color: #7a5a12; box-shadow: 0 4px 14px #7a5a1220; }
+.azra .eventos-procedure .rp-footer { color: #a3946f; }
+
+/* Afiche de ejemplo. */
+.azra .eventos-procedure .ev-afiche { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(180deg, #2d1f4f, #b8456b 70%, #f0a35a); }
+.azra .eventos-procedure .ev-afiche i { position: absolute; display: block; }
+.azra .eventos-procedure .ev-sol { width: 30%; aspect-ratio: 1; left: 35%; top: 22%; border-radius: 50%; background: #ffd889; box-shadow: 0 0 24px #ffd88988; }
+.azra .eventos-procedure .ev-escenario { left: 10%; right: 10%; bottom: 0; height: 26%; background: #1d1430; clip-path: polygon(0 30%, 100% 30%, 100% 100%, 0 100%); }
+.azra .eventos-procedure .ev-luces { left: 0; right: 0; top: 0; height: 60%; background: conic-gradient(from 160deg at 20% 0, transparent 0 10deg, #ffffff2e 10deg 22deg, transparent 22deg), conic-gradient(from 180deg at 80% 0, transparent 0 10deg, #ffffff2e 10deg 22deg, transparent 22deg); }
+.azra .eventos-procedure .ev-tono-1 { background: linear-gradient(180deg, #1d5f6b, #e0a13c 75%, #f3d27a); }
+.azra .eventos-procedure .ev-tono-2 { background: linear-gradient(180deg, #5b2f17, #d4592f 70%, #f3b35c); }
+
+/* Biblioteca. */
+.azra .eventos-procedure .ev-fuentes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.azra .eventos-procedure .ev-fuentes li { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-radius: 7px; background: #faf6ea; color: #a3946f; font-size: 8px; transition: background .3s ease, color .3s ease; }
+.azra .eventos-procedure .ev-fuentes .ev-leida { background: #e6f4ea; color: #2f6b49; }
+.azra .eventos-procedure .ev-encontrados { margin: 12px 0 6px !important; }
+.azra .eventos-procedure .ev-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.azra .eventos-procedure .ev-lista li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; background: #faf6ea; font-size: 8px; animation: rp-appear .3s ease both; }
+.azra .eventos-procedure .ev-lista li > div { min-width: 0; flex: 1; }
+.azra .eventos-procedure .ev-lista b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azra .eventos-procedure .ev-lista small { color: #a3946f; }
+.azra .eventos-procedure .ev-dia { flex-shrink: 0; width: 22px; padding: 3px 0; border-radius: 5px; background: var(--ev); color: #fff; font-weight: 700; text-align: center; font-size: 8px; overflow: hidden; }
+.azra .eventos-procedure .ev-lista .ev-ok { background: #e6f4ea; color: #2f6b49; }
+.azra .eventos-procedure .ev-lista .ev-vacio { background: none; color: #b8aa86; font-style: italic; }
+
+/* Mesa. */
+.azra .eventos-procedure .ev-navegador { width: min(240px, 100%); border-radius: 10px; background: #fff; border: 1px solid #efe3c2; box-shadow: 0 8px 20px #7a5a1214; padding: 8px; display: grid; gap: 8px; }
+.azra .eventos-procedure .ev-url { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 20px; background: #faf6ea; font-size: 8px; color: #7a6a44; }
+.azra .eventos-procedure .ev-pagina { display: grid; gap: 5px; padding: 4px; }
+.azra .eventos-procedure .ev-pagina i { display: block; height: 6px; border-radius: 4px; background: #f1e9d3; animation: rp-appear .4s ease both; }
+.azra .eventos-procedure .ev-pagina .ev-corta { width: 60%; }
+.azra .eventos-procedure .ev-tablero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(330px, 100%); }
+.azra .eventos-procedure .ev-boleto { position: relative; padding: 7px 8px; border-radius: 9px; background: #fff; border: 2px solid #f0e4c4; border-left: 5px solid var(--ev); box-shadow: 0 6px 16px #7a5a1212; display: grid; gap: 3px; transition: opacity .4s ease, transform .4s ease, border-color .3s ease; animation: rp-appear .35s ease both; }
+.azra .eventos-procedure .ev-boleto > b { font-size: 8px; line-height: 1.25; }
+.azra .eventos-procedure .ev-boleto-fecha, .azra .eventos-procedure .ev-boleto-lugar { display: flex; align-items: center; gap: 3px; font-size: 7px; color: #8f7f5c; }
+.azra .eventos-procedure .ev-sellos { display: flex; flex-wrap: wrap; gap: 3px; }
+.azra .eventos-procedure .ev-sellos em { font-style: normal; padding: 1px 5px; border-radius: 10px; background: #e6f4ea; color: #2f6b49; font-size: 6px; font-weight: 700; animation: rp-appear .3s ease both; }
+.azra .eventos-procedure .ev-sellos-duda em { background: #fff1dc; color: #9a6a16; }
+.azra .eventos-procedure .ev-boleto-ok { border-color: #bfe3cb; border-left-color: #3f9a68; }
+.azra .eventos-procedure .ev-boleto-duda { border-color: #f3d79b; }
+.azra .eventos-procedure .ev-boleto-fuera { opacity: .35; transform: scale(.94); }
+.azra .eventos-procedure .ev-tachon { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 7px; background: #fffdf7cc; color: #9a6a16; font-size: 8px; font-weight: 700; }
+.azra .eventos-procedure .ev-ficha { display: flex; gap: 10px; width: min(320px, 100%); padding: 8px; border-radius: 12px; background: #fff; border: 1px solid #efe3c2; box-shadow: 0 10px 24px #7a5a1218; animation: rp-appear .4s ease both; }
+.azra .eventos-procedure .ev-ficha-imagen { position: relative; width: 92px; aspect-ratio: 4 / 5; flex-shrink: 0; border-radius: 7px; overflow: hidden; background: #faf6ea; }
+.azra .eventos-procedure .ev-buscando { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #a3946f; font-size: 7px; text-align: center; }
+.azra .eventos-procedure .ev-permiso { position: absolute; left: 4px; bottom: 4px; display: flex; align-items: center; gap: 3px; padding: 2px 5px; border-radius: 10px; background: #e6f4ea; color: #2f6b49; font-size: 6px; font-weight: 700; animation: rp-appear .3s ease both; }
+.azra .eventos-procedure .ev-ficha-datos { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.azra .eventos-procedure .ev-ficha-datos > b { font-size: 10px; line-height: 1.2; }
+.azra .eventos-procedure .ev-ficha-datos dl { margin: 0; display: grid; gap: 2px; animation: rp-appear .35s ease both; }
+.azra .eventos-procedure .ev-ficha-datos dl > div { display: flex; gap: 5px; font-size: 7px; }
+.azra .eventos-procedure .ev-ficha-datos dt { color: #a3946f; width: 44px; flex-shrink: 0; }
+.azra .eventos-procedure .ev-ficha-datos dd { margin: 0; }
+.azra .eventos-procedure .ev-checks { display: flex; flex-wrap: wrap; gap: 4px; }
+.azra .eventos-procedure .ev-checks span { display: flex; align-items: center; gap: 3px; padding: 2px 6px; border-radius: 10px; background: #f4efe0; color: #b8aa86; font-size: 7px; transition: background .3s ease, color .3s ease; }
+.azra .eventos-procedure .ev-checks .ev-check-ok { background: #e6f4ea; color: #2f6b49; }
+.azra .eventos-procedure .ev-propuesta { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 10px; background: #eef2ff; color: #3d4fa3; font-size: 7px; font-weight: 700; animation: rp-appear .3s ease both; }
+.azra .eventos-procedure .ev-ficha-enviando { animation: ev-enviar 3.8s ease-in-out both; }
+@keyframes ev-enviar { 0%, 55% { transform: none; opacity: 1; } 90%, 100% { transform: translate(120px, 40px) scale(.3); opacity: 0; } }
+.azra .eventos-procedure .ev-calendario { display: flex; gap: 6px; }
+.azra .eventos-procedure .ev-calendario span { width: 38px; padding: 5px 0; border-radius: 8px; background: #fff; border: 1px solid #efe3c2; text-align: center; font-size: 13px; font-weight: 700; color: #b8aa86; animation: rp-appear .35s ease both; }
+.azra .eventos-procedure .ev-calendario small { display: block; font-size: 7px; font-weight: 400; }
+.azra .eventos-procedure .ev-calendario .ev-dia-con { color: #3a2f1c; border-color: #f3d79b; background: var(--ev-suave); }
+.azra .eventos-procedure .ev-calendario .ev-dia-nuevo { color: #fff; background: var(--ev); border-color: var(--ev); transform: scale(1.12); box-shadow: 0 6px 14px #c98a1240; }
+
+@media (prefers-reduced-motion: reduce) { .azra .eventos-procedure *, .azra .eventos-procedure *::before { animation: none !important; transition: none !important; } }

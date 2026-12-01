@@ -1,5 +1,44 @@
 # Estado y relevo
 
+## 2026-12-01 · Despegue visible, Laboratorio guiado y menos esperas (Claude)
+
+- [x] Despegue: en la base, las recolecciones del 30 nov con el código nuevo (17:33 y 18:05 UTC, 115 videos) guardaron `ratio_despegue` 0; las anteriores tenían el 1/2.5 inventado. `promediosDeCanales` tragaba el error. Ahora avisa el motivo (o «N de M canales») y `cicloRadar` lo devuelve en `errores` como «despegue en «nicho»», que la pantalla ya muestra tras «Rastrear ahora». No se cambió la fórmula ni se inventa valor. Prueba nueva en `tests/radar.test.ts`.
+- [x] Laboratorio: aviso y botón «Crear la primera familia» cuando el nicho no tiene familias (propone el nombre del nicho); lo escrito en el editor pasa a ser la v1; ayuda visible y `title` cuando «Proponer mejora con IA» está desactivado; tipos con nombre legible; al cambiar a un nicho sin familias ya no queda la versión del nicho anterior. 7 claves nuevas `ez_lab_*` con paridad ES/EN.
+- [x] Esperas: el código de cada sección se precarga al pasar el cursor/enfocar el menú y en reposo tras abrir el estudio. Oficina y Almacenamiento comparten la lectura de `/api/granjas` (`leerResumenGranjas` en `granjas/cliente.ts`): se dibujan al instante con la última lectura de la pestaña y siempre se refrescan; nada se decide con ella. Al pasar por una carpeta se piden sus primeras 15 miniaturas.
+- [x] Verificado en el entorno del agente (copia local, esbuild de Linux): `tsc` 0, eslint 0 en lo tocado, 271/277 pruebas; las 6 que fallan cargan `sharp` (instalado para macOS).
+- [ ] En la Mac: `npm run check`, `EZRA_DIST_DIR=.next-verificar npm run build` (restaurar `tsconfig.json` y `next-env.d.ts`) y pulsar «Rastrear ahora» en el Radar: si sale «despegue en …: …», ese es el motivo real (cuota, permiso del token, etc.).
+- [ ] Instalar el radar diario: `bash scripts/radar-instalar.sh` (y `sudo pmset repeat wakeorpoweron MTWRFSU 04:25:00` si quieres que despierte la Mac).
+- No se tocaron `data/` ni el servidor en marcha. `VideoYo/` y `generated_images/` quedaron fuera del commit.
+
+## 2026-11-29 · Radar Viral, Perfiles Multired y Laboratorio de Prompts (Relevo)
+
+- [x] Base de datos SQLite (`src/lib/granjas/db.ts`): Migración 19 agregada con `radar_nichos`, `radar_perfiles`, `radar_videos`, `prompt_familias`, `prompt_versiones` y `prompt_experimentos`. Índices por nicho, clasificación, score emergente y fecha de expiración.
+- [x] Límite mensual configurable (`src/lib/granjas/pasos.ts`): `obtenerLimiteIAMensual()` ahora lee la clave `limite_ia_mensual` de `ajustes_estudio` con fallback seguro a 30 (`LIMITE_IA_MENSUAL`), permitiendo ejecuciones diarias de las 04:30 a. m. sin bloqueo.
+- [x] Propósito y clasificación de granja: `radar_viral` agregado a `farmPurposes` y `purposeLabels` (`src/lib/granjas/purposes.ts`) y asignado a clase `virales` (`src/features/azra/oficina/clases.ts`).
+- [x] Modelo de dominio y esquemas Zod (`src/lib/radar/modelo.ts`): Tipos y validación Zod para nichos, perfiles multired, videos radar, familias de prompts, versiones evolutivas, experimentos con calificación, propuesta de mejora y guiones verticales.
+- [x] Cálculo matemático local de aceleración ($0, sin IA) (`src/lib/radar/emergentes.ts`): Cálculo de `horasDesdePublicacion`, `vistasHora`, `vistasDia`, `interaccion`, `ratioDespegue` contra mediana/promedio del perfil o nicho, `factorRecencia` (24h/72h/7d) y `scoreEmergente`. Clasificación honesta en `emergente`, `viral` y `normal`. Selector conciso `resumirTopGanadores` para gastar mínimos tokens.
+- [x] Almacén y repositorio SQLite (`src/lib/radar/almacen.ts`): CRUD transaccional completo para nichos, perfiles, videos e historial de versiones y experimentos del Laboratorio de Prompts. Importador rápido manual (URLs/CSV/JSON) y purga de videos de terceros de YouTube mayores a 30 días (`purgarVideosCaducados`).
+- [x] Conector YouTube Radar de bajo consumo (`src/lib/radar/youtube-radar.ts`): Rastreo de canales personalizados mediante playlist de subidas (`UU...` deducido de `UC...`, consumiendo 1 unidad de cuota en vez de 100), consulta de temas por recencia (`order=date`) y volumen (`order=viewCount`), con política de 30 días de expiración.
+- [x] Despachador multired (`src/lib/radar/multired.ts`): Soporte directo de YouTube e Instagram (`Business Discovery` de Meta). Para TikTok y Facebook informa honestamente estado `manual` o `webhook_n8n` si está configurado en `.env.n8n.local`, sin bloquear el resto.
+- [x] Análisis e Ingeniería Inversa con IA local (`src/lib/radar/analisis.ts`): Invocación a través de las sesiones locales del usuario (`claude` y `astra` en `proveedores.ts`), desarmado de ganadores (0–3 s, conflicto, ritmo, estilo visual, copy), qué funciona vs qué cae, propuesta de versión `v+1` validada con Zod, y generador de guiones verticales por escenas.
+- [x] Renderizador de prototipos verticales (`src/lib/radar/render-prototipo.ts`): Renderizado 1080×1920 local con FFmpeg y subtítulos quemados por escena con zonas seguras a partir de medios o fondos sólidos sin costo de APIs.
+- [x] Verificación técnica: `npx tsc --noEmit` 0 errores; suite completa `npm test` con 241/241 pruebas aprobadas.
+- [x] Receta y pasos de granja (`src/lib/granjas/modelo.ts`, `pasos-radar.ts`, `pasos.ts`): receta `radar_viral` registrada, `faltantesNodo` adaptado, pasos `radarPaso` y `analisisRadarPaso` conectados al despachador local.
+- [x] Rutas API (`src/app/api/radar/...`): endpoints funcionales para `nichos`, `perfiles`, `perfiles/importar`, `videos` (con acción `recolectar` y `purgar`), `laboratorio`, `laboratorio/experimentos`, `analisis` (IA local), `guion` y `render` (FFmpeg).
+- [x] UI del Estudio (`/azra/produccion`): componentes `RadarViral` (`radar.tsx`, `radar.css`) y `LaboratorioPrompts` (`laboratorio.tsx`, `laboratorio.css`), secciones agregadas a `seccionesEquipo` en `src/lib/equipo/modelo.ts`, `equipo.tsx` y `estudio.tsx` (navegación y tipos).
+- [x] Verificación de tipos y pruebas: `npx tsc --noEmit` con 0 errores; suite completa `npm test` con 241/241 pruebas pasando.
+- [x] (Claude) Render de `radar` y `laboratorio` en el cuerpo de `estudio.tsx`.
+- [x] (Claude) 49 claves i18n nuevas con paridad `es`/`en`.
+- [x] (Claude) `cicloRadar` compartido, `npm run radar:diario`, LaunchAgent `com.spotmi.ezra.radar` (04:30) e instalador.
+- [x] (Claude) `tests/radar.test.ts` (5 pruebas) y lint limpio (`eslint .` 0, `tsc` 0).
+- [x] (Claude) Palabras clave con IA al crear/editar nichos; búsqueda de YouTube con 6 términos, idioma y errores visibles.
+- [x] (Claude) Despegue real contra el promedio del canal (sin 2.5× inventado).
+- [x] (Claude) «Crear versión propia» → Laboratorio con referencia → imágenes por escena (Gemini/Astra o subidas) → render por escenas sin drawtext → granja «Versiones propias» con revisión y publicación.
+- [ ] En la Mac: `npm run check`, build de verificación y prueba en el navegador.
+- [ ] Instalar el radar diario (`bash scripts/radar-instalar.sh`; `pmset` opcional).
+- [ ] Commit en `feat/rediseno-granjas`.
+- [ ] Pasar por `tr` los textos de estado que quedaron fijos en español en `radar.tsx` y `laboratorio.tsx`.
+
 ## 2026-11-28 · Recuperación de lecturas detenidas
 
 - [ ] Commit solicitado: git add falló al crear .git/index.lock (Operation not permitted). Cambios conservados en archivos, sin commit nuevo; el entorno permite editar código pero mantiene .git en sólo lectura.
@@ -626,3 +665,217 @@ Inicio mantiene el mapa a todo lo ancho con la paleta anterior y fondos neutros 
 - [x] Agregar la cuenta solicitada a la instalación local mediante `npm run access:admin`. Confirmadas la nueva entrada de administración y las tres entradas preexistentes. El correo queda en `data/access.json`.
 - [x] `npm run check` (213 pruebas) y build aislado correctos. La compilación muestra dos avisos de Edge Runtime en `src/instrumentation.ts`. La integración del segundo administrador está incluida en la prueba HTTP de equipo. En este entorno los servidores de prueba reciben `listen EPERM` al intentar abrir puertos locales.
 - [ ] Confirmar el primer ingreso de la nueva cuenta y el acceso al Dashboard de Clerk desde una sesión del workspace. La consulta directa a la API de Clerk quedó bloqueada por la resolución de red del entorno local.
+
+## 2026-11-30 · Mesa de posts por fases · Codex
+
+Implementado en `src/features/azra/oficina/post-workflow.tsx` y `.css`, conectado desde
+pantalla.tsx; modelo y servicio en `src/lib/granjas/post-workflow*.ts`; API autenticada
+en `/api/granjas/post-workflow`. No se edita el estudio, el radar ni el backend en
+curso de otra IA. Se preserva el trabajo preexistente de CLAUDE.md y este archivo.
+
+- Fuentes y referencias manuales, fotos candidatas con permiso y selección explícita.
+- Borrador por usuario/sala con control de conflictos, tres plantillas y destino.
+- Aprobación ligada al contenido guardado, PNG real y ZIP para publicación manual.
+- Motivos de elección persistentes y reutilización inicial del último estilo.
+- Cuatro pruebas aisladas en `tests/post-workflow.test.ts`: persistencia/aislamiento,
+  conflictos, barrera de fotos, aprobación/invalidación, ZIP y dimensiones reales,
+  preferencias y rechazo de aprobación de una edición no guardada.
+
+Verificación final: npm run check con 256 pruebas y compilación aislada correctos,
+incluida la galería de candidatos. tsconfig.json y next-env.d.ts restaurados al
+contenido anterior después de compilar. Integración intentada y bloqueada por
+listen EPERM en 127.0.0.1; un proceso Node también abortó con una aserción nativa.
+Vista real de Brave: sala nueva abre las seis fases y editor sin crear contenido de
+prueba en datos reales. Revisión móvil y recorrido completo de subida/exportación
+con sesión real pendientes. El PNG/ZIP sí se ejercitó con fotografías de prueba en
+work/. No se reinició el servidor activo.
+
+Siguiente paso: conectar identidad estable de granja, archivo de entregas y selección
+de imágenes desde conectores existentes. No confundir enlaces registrados con
+fotos extraídas ni preferencias con métricas. WhatsApp actual es exportación para
+Estado; no hay envío de mensajes. La mesa prepara un post por destino, no un carrusel.
+
+## 2026-11-30 · Continuación: imágenes e historial · Codex
+
+- [x] Importador manual desde Fuentes/Fotos (`post-source-images.ts` y API
+  `/api/granjas/post-workflow/images`), con metadatos web y conector social existente.
+- [x] Fotos incorporadas con licencia, origen y confirmación; sin lectura HTML de redes.
+- [x] Historial de instantáneas aprobadas y descarga privada de cada entrega.
+- [x] Identidad estable por granja; recuperación conservadora de borradores previos.
+  Oficina pasa id a estudio.tsx y pantalla.tsx mediante cambios puntuales, conservando
+  el trabajo previo de Radar/Laboratorio y los demás cambios compartidos.
+- [x] npm run check: 260 pruebas; build aislado correcto. tsconfig y next-env restaurados.
+- [ ] Revisión visual de esta continuación: el control nativo de Brave agotó su tiempo
+  al intentar abrir una pestaña. No se confirmó la vista nueva ni la búsqueda real.
+  La pestaña existente del propietario estaba en Laboratorio y se conservó su contenido.
+- [ ] Verificar búsqueda e incorporación reales con un enlace autorizado del propietario;
+  Facebook sigue limitado por su conector, no se ofrecen garantías de lectura de terceros.
+- [ ] Medición de rendimiento social y producción simultánea para varios canales.
+
+Pruebas: cinco previas de workflow más historial/migración (6 en workflow) y dos
+nuevas de fuentes (8 específicas en total), todo en work/ con archivos de prueba.
+No se cambiaron conexiones, no se publicaron posts ni se reinició el servidor.
+
+Verificación adicional de esta continuación: 9/9 integraciones aprobadas usando
+`EZRA_DIST_DIR=.next-verificar`; la invocación inicial sin esa variable buscaba el
+build en .next, falló al arrancar y se detuvo. Se amplió la integración de Granjas
+para probar las rutas nuevas (sin sesión, persistencia, conflicto y rechazo de
+consulta sin autorización); pasó 1/1 al repetir esa prueba contra el build aislado.
+No se atribuye ese primer fallo a EPERM en esta continuación.
+
+## 2026-11-30 · Cara de referencia en Laboratorio · Codex
+
+- [x] Bloque `character-references.tsx` con hasta tres fotos, nombre e indicaciones.
+- [x] Persistencia por usuario/familia en `/api/radar/personaje`, conflicto 409.
+- [x] `/api/radar/escenas/imagen` recibe characterReference y lo aplica a cada escena.
+- [x] Imágenes normalizadas hacia Gemini inlineData y Astra --image; temporales privados
+  eliminados, sin cambios en habilitación de proveedores ni llamadas reales.
+- [x] Check: 263 pruebas, build aislado correcto; configuración TypeScript restaurada.
+- [x] Brave: Laboratorio muestra nombre, instrucciones, permiso, archivo y guardado.
+  Sin subir una foto personal ni generar contenido real en la prueba visual.
+- [ ] Revisar parecido real cuando el propietario suba sus referencias y regenere escenas.
+
+Archivos clave: `src/features/azra/produccion/character-references.*`, integración
+puntual en laboratorio.tsx, `src/lib/radar/personaje*.ts`, escenas.ts y adaptadores
+de imagen. Se conservó el código preexistente de Radar/Laboratorio. Pruebas en
+`tests/character-references.test.ts`, siempre en work/ con imágenes ficticias.
+Verificación de integración final: 9/9 correctas contra .next-verificar, incluidas
+lectura y guardado del personaje, conflicto de revisión y separación entre familias.
+
+
+## 2026-11-30 · Eliminar granjas desde la oficina · Codex
+
+- [x] Eliminar por sala y en lote, con confirmación y copias incluidas.
+- [x] Restauración desde Eliminadas y creación desde un flujo vacío.
+- [x] Transacción con revisiones, bloqueo de tareas en curso y horarios apagados.
+- [x] Cuatro pruebas nuevas aisladas de archivado, conflictos y creación vacía.
+- [x] npm run check: 267 pruebas; build aislado correcto; integración: 9/9.
+- [x] Restaurada configuración TypeScript tras compilar.
+- [ ] Comprobación visual: Brave no mostró contenido de la página local durante
+  la revisión; no se hicieron mutaciones sobre los datos reales.
+
+
+## 2026-11-30 · Galería animada en plantillas · Codex
+
+- [x] Galería de posts, clips, referencias de videos y eventos en recetas.
+- [x] Vista amplia, pausa/reproducción, reinicio y cierre por teclado.
+- [x] Reutiliza demostraciones; sin crear granjas ni generar contenido al abrir.
+- [x] Lint, TypeScript y 267 pruebas correctas; compilación aislada correcta.
+- [x] Restaurada configuración TypeScript tras compilar.
+
+
+## 2026-11-30 · Simplificar referencias · Codex
+
+- [x] Retirados catálogo de recetas y Otras recetas de la pantalla.
+- [x] Crear desde cero abre configuración con pasos, canales y dominios vacíos.
+- [x] Conservadas animaciones de referencia y datos existentes.
+
+
+## 2026-11-30 · Proyectos audiovisuales persistentes · Codex
+
+- [x] API privada GET/POST proyectos con revisión y validación de medios.
+- [x] Guardar, abrir y copiar guion, personaje y medios por escena.
+- [x] Editor de duración, narración, texto, descripción y orden de escenas.
+- [x] Exportar plan de producción por escenas.
+- [x] Tres pruebas nuevas de aislamiento, conflictos, medios y límites.
+- [ ] Generador de movimiento y voz: elegir proveedor y presupuesto.
+- [ ] Inpainting, variaciones comparadas, biblioteca independiente de personajes.
+- [ ] Timeline con pistas de audio y trabajos remotos resistentes a reinicios.
+- [ ] Validación visual y parecido real en una generación del propietario.
+
+
+## 2026-11-30 · Procedimiento funcional de posts · Codex
+
+- [x] Procedimiento como entrada principal de granjas de posts; nodos en Avanzada.
+- [x] Seis fases con responsabilidades y mecanismo explícito.
+- [x] Recorte persistente con posición y zoom, aplicado al PNG exportado.
+- [x] Solicitar mejoras con motivo y retorno a edición.
+- [x] Pruebas de recorte, invalidez de aprobación, hashes antiguos y cambios.
+- [x] Check: 273 pruebas correctas; build aislado correcto y configuración restaurada.
+- [ ] Revisar visualmente el procedimiento con una fotografía del propietario.
+
+
+## 2026-11-30 · Ejemplo visual dentro de cada sala de posts · Codex
+
+- [x] Sustituida sala vacía por procedimiento ilustrado, seleccionable y animado.
+- [x] Pausa y acceso al trabajo real, movimiento reducido y pausa fuera de vista.
+- [x] Instrucciones extensas resumidas con desplegable de texto completo.
+- [x] Check correcto: 275 pruebas; compilación aislada correcta.
+- [x] Revisado reel de referencia en navegador, sin descargarlo ni reutilizarlo.
+- [ ] Biblioteca de referencias anotadas con comparación de versiones y aplicación
+  de preferencias al prompt: sigue pendiente, guardar enlaces no entrena modelos.
+
+
+## 2026-11-30 · Bucle completo de creación de post · Codex
+
+- [x] Biblioteca ilustrada, selección, referencias y encuadre de foto.
+- [x] Título progresivo, revisión y corrección de posición/contraste.
+- [x] Aprobación y envío ilustrado a carpeta con imagen, texto y fuentes.
+- [x] Iconos por etapa y progreso; conservación del diseño aprobado en captura.
+- [x] Demostración sin escrituras, pausa y preferencias de movimiento reducido.
+
+
+## 2026-11-30 · Compactar cada granja a una pantalla · Codex
+
+- [x] Cabecera en una fila y acciones agrupadas.
+- [x] Estudio horizontal compacto con el mismo ancho y el bucle completo.
+- [x] Retirados Setup y botón duplicado de entrada dentro de la animación.
+- [x] Comprobada tarjeta completa visible en Brave sin desplazar.
+- [x] Check correcto: 277 pruebas, lint y TypeScript.
+
+
+## 2026-11-30 · Descubrir tendencias y convertirlas en nichos · Codex
+
+- [x] Panel independiente de música, cine/series, creadores, juegos, deportes y ciencia.
+- [x] Google Trends, actualidad de Google News y popularidad de YouTube.
+- [x] Filtros por región, tema y señal; enlaces, fechas y avisos por fuente.
+- [x] Convertir referencia en formulario de nicho editable, conservando región.
+- [x] Límites de consulta, caché y errores sin presentar tendencias inventadas.
+- [x] Tres pruebas nuevas: evidencia, antigüedad/enlaces y caché con fuentes simuladas.
+- [x] Lint, TypeScript y 280 pruebas; build aislado correcto; configuración restaurada.
+- [x] Referencias actuales verificadas en Brave y consulta real aislada de México.
+- [ ] Instagram/TikTok globales: sin conector de tendencias verificado; no se simula cobertura.
+
+
+## 2026-11-30 · Usar plantillas y ordenar galería · Codex
+
+- [x] Usar plantilla en cada tarjeta y en la vista previa; apertura del editor.
+- [x] Funciones/requisitos desplegables, espera y errores visibles.
+- [x] Retirados resumen redundante, métricas sin utilidad y ejecución vacía de esta vista.
+- [x] Opciones secundarias compactas y archivadas plegadas.
+- [x] Corregido límite de fuentes de la plantilla radar_viral (20 a 10).
+- [x] 282 pruebas correctas, build aislado correcto y TypeScript restaurado.
+- [ ] Verificación visual pendiente: Brave no actualizó la navegación a Granjas;
+  no se reinició el servidor ni se crearon granjas en los datos del propietario.
+
+
+## 2026-11-30 · Personalización funcional de Clips · Codex
+
+- [x] Panel práctico con material, subida/origen, vista previa, referencia y criterios.
+- [x] Cantidad y duración guardadas en los ajustes reales de producción.
+- [x] Lienzo, inspector y horarios plegados en Configuración avanzada.
+- [x] Conservadas conexiones, revisión, destinos y proveedores existentes.
+- [x] Dos pruebas nuevas: persistencia/prompts, límites y grafos ambiguos.
+- [x] 287 pruebas correctas; compilación aislada y restauración de TypeScript.
+- [ ] Comprobación visual pendiente con video propio del propietario.
+
+## 2026-11-30 · Video personal GSEA · corte técnico local
+
+- [x] Localizados originales autorizados en VideoYo (101–108, BB_slamdunk, fotoministra y videonayid).
+- [x] VideoYo/Revision contiene MP4 técnico 174 s y página local para editar 20 rangos, orden, exclusión y notas; JSON/CSV iniciales. Fuentes intactas.
+- [x] Verificada sintaxis JS, rangos/fuentes y decodificación completa H.264/AAC. Sin cambios al código de la app ni a data/.
+- [ ] Pendiente escuchar/transcribir para elegir frases completas: macOS Speech no autorizado/sin activos, descarga bloqueada por DNS. CapCut existente visible pero acciones fallan noWindowsAvailable; no modificado.
+- [ ] Confirmar corte antes de «guapo», escoger tomas por contenido, sincronizar apoyo, pausa/voz, color y duración final 120 s.
+- [ ] No existe granja para este montaje; página fuera de Ezra. Ajustes en navegador deben exportarse; no regeneran MP4.
+
+## 2026-12-01 · Estructura elegida por Rafael y edición en Ezra
+
+- [x] Guía concreta en docs/VIDEO_GSEA_EDITING_BRIEF.md: secuencia solicitada, audio independiente, pausa, apoyo, proyecto y límites del render actual.
+- [ ] Falta copia local del montaje final enviado por WhatsApp. VideoYo conserva originales y revisión técnica anterior; no confundir con selección del usuario.
+- [ ] Analizar referencia, fijar tiempos y conservar versión base antes de implementar línea de tiempo y efectos. No hay granja creada ni efectos aplicados.
+
+## 2026-12-01 · Montaje propio recibido y pausa experimental
+
+- [x] VideoYo/montaje-rafael.mp4: 72,28 s, 848×480, audio y apoyos ya insertados. Fotogramas y cambios de escena examinados.
+- [x] Variante pausa-v02: congelación visual 7,933–8,933 s, audio continuo, original intacto; posición provisional sin verificación de frase. Plan reproducible en VideoYo/Revision/pausa-v02.json.
+- [ ] Sin integración en granja, sin transcripción y sin narración nueva. Confirmar tiempo de pausa con usuario y continuar implementación indicada en VIDEO_GSEA_EDITING_BRIEF.md.

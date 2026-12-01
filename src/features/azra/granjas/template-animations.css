@@ -1,0 +1,29 @@
+.azra .template-animations { margin-block: 28px; }
+.azra .template-animations > p { color: var(--ep-suave); margin-bottom: 20px; }
+.azra .template-animation-cover { display: flex; min-height: 110px; padding: 18px; border-radius: 12px; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: #f8e6ee; color: #60364b; font-size: 12px; letter-spacing: .04em; }
+.azra .template-animation-cover-clips { background: #e1f2fa; color: #244d60; }
+.azra .template-animation-cover-virales { background: #eee6fc; color: #513c79; }
+.azra .template-animation-cover-eventos { background: #fbf1ce; color: #665120; }
+.azra .template-animation-dialog { width: min(1260px, calc(100vw - 32px)); max-width: none; max-height: 90dvh; overflow: auto; padding: 24px; }
+.azra .template-animation-dialog header { padding: 0 36px 20px 0; }
+.azra .template-animation-dialog h2 { margin: 0 0 8px; }
+.azra .template-animation-dialog header p { color: var(--ep-suave); }
+.azra .template-animation-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+.azra .template-animation-paused *, .azra .template-animation-paused *::before, .azra .template-animation-paused *::after { animation-play-state: paused !important; }
+.azra .template-post-art { position: relative; width: min(100%, 320px); aspect-ratio: 4 / 5; background: linear-gradient(160deg, #e7a0b8, #c76b8b 45%, #5d8a5a); padding: 28px; color: white; }
+.azra .template-post-art > span { font-size: 12px; letter-spacing: .12em; }
+.azra .template-post-art > strong { display: block; font-size: 38px; line-height: 1.1; }
+.azra .template-post-art > small { position: absolute; bottom: 24px; left: 28px; border-radius: 24px; background: white; color: #333; padding: 8px 14px; }
+@media (max-width: 760px) { .azra .template-animation-dialog { padding: 16px; } }
+.azra .template-animations { margin-block:0; }
+.azra .template-farm-card { cursor:default; display:flex; flex-direction:column; gap:12px; box-shadow:none; }
+.azra .template-farm-card h3 { font-size:16px; margin:0; }
+.azra .template-farm-card > p { font-size:13px; line-height:1.6; color:var(--ep-suave); margin:0; }
+.azra .template-preview-trigger { border:0; padding:0; background:transparent; width:100%; text-align:inherit; cursor:pointer; border-radius:14px; }
+.azra .template-preview-trigger:focus-visible { outline:2px solid #7760d8; outline-offset:4px; }
+.azra .template-farm-card details { font-size:11px; line-height:1.6; color:var(--ep-suave); }
+.azra .template-farm-card summary { cursor:pointer; }
+.azra .template-farm-card details p { margin:8px 0 0; }
+.azra .template-farm-actions { display:flex; flex-wrap:wrap; gap:8px; padding-top:8px; margin-top:auto; }
+.azra .template-farm-actions .ep-boton { font-size:12px; padding:8px 10px; }
+.azra .template-farm-card .template-animation-cover { min-height:160px; }

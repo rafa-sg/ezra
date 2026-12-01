@@ -18,6 +18,7 @@
     "granjas:trabajador": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.meta.local --import tsx scripts/granjas-trabajador.ts",
     "eventos:importar": "node --env-file-if-exists=.env.local --import tsx scripts/eventos-importar.ts",
     "eventos:imagenes": "node --env-file-if-exists=.env.local --import tsx scripts/eventos-imagenes.ts",
+    "radar:diario": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.meta.local --env-file-if-exists=.env.n8n.local --import tsx scripts/radar-diario.ts",
     "format": "prettier --write .",
     "demo:datos": "node --import tsx scripts/datos-demo.ts"
   },

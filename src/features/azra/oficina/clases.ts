@@ -34,6 +34,7 @@ export function claseDeAgente(agente: Agente): Clase {
 }
 
 export function claseDePurpose(p: FarmPurpose): Clase {
+  if (p === "radar_viral") return "virales";
   if (p === "clips") return "clips";
   if (p === "video") return "virales";
   if (p === "eventos_el_salvador") return "eventos";

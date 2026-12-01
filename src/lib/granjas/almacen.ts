@@ -67,7 +67,7 @@ export function crearGranja(datos: DatosGranja, grafo: Grafo = { nodos: [], aris
   const grafoLimpio = grafoSchema.parse(grafo);
   exigirGrafoValido(grafoLimpio);
   return transaccion((db) => {
-    if ((db.prepare("select count(*) as n from granjas").get() as { n: number }).n >= 200)
+    if ((db.prepare("select count(*) as n from granjas where estado <> 'archivada'").get() as { n: number }).n >= 200)
       throw new WorkflowError("Se alcanzó el límite de 200 granjas. Archiva o exporta antes de crear otra.", 422);
     const id = crypto.randomUUID();
     const ahora = ahoraIso();
@@ -122,6 +122,17 @@ export function actualizarGranja(
     exigirRevision(actual, revision);
     if (actual.estado === "archivada" && cambios.estado !== "activa")
       throw new WorkflowError("La granja está archivada. Restáurala para editarla.", 422);
+    if (cambios.estado === "archivada") {
+      const busy = db.prepare(`select 1 from trabajos t
+        left join ejecuciones e on e.id = t.ejecucion_id
+        left join recibos r on r.id = json_extract(t.carga, '$.reciboId')
+        left join piezas p on p.id = r.pieza_id
+        where (e.granja_id = ? or p.granja_id = ?) and t.estado in ('pendiente', 'tomado') limit 1`).get(id, id);
+      if (busy) throw new WorkflowError(`«${actual.nombre}» tiene tareas en curso o en cola. Detén su ejecución en Configurar antes de quitarla.`, 409);
+      db.prepare("update horarios set activa = 0, actualizado = ? where granja_id = ?").run(ahoraIso(), id);
+      db.prepare("update ejecuciones set estado = 'pausada', actualizado = ? where granja_id = ? and estado in ('en_curso', 'esperando_dueno', 'bloqueada')").run(ahoraIso(), id);
+      db.prepare("update autorizaciones set estado = 'revocada', motivo = 'Granja retirada de la oficina.' where estado = 'vigente' and pieza_id in (select id from piezas where granja_id = ?)").run(id);
+    }
     const datos = cambios.datos ? datosGranjaSchema.parse(cambios.datos) : actual;
     const grafo = cambios.grafo ? grafoSchema.parse(cambios.grafo) : actual.grafo;
     exigirGrafoValido(grafo);
@@ -312,4 +323,11 @@ export function leerArtefacto(id: string): Artefacto {
 }
 export function artefactosDe(ids: string[]): Artefacto[] {
   return ids.map((id) => leerArtefacto(id));
+}
+
+/** Quita una selección explícita de forma atómica; nunca borra medios ni historial. */
+export function archiveFarms(items: { id: string; revision: number }[]) {
+  if (!items.length || items.length > 200 || new Set(items.map((item) => item.id)).size !== items.length)
+    throw new WorkflowError("Selecciona entre 1 y 200 granjas distintas.", 422);
+  return transaccion(() => items.map((item) => actualizarGranja(item.id, item.revision, { estado: "archivada" })));
 }

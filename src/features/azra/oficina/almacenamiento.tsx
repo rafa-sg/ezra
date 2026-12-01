@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { Encargo } from "@/lib/produccion/modelo";
-import { pedir, type MedioResumen, type Resumen } from "../granjas/cliente";
+import { leerResumenGranjas, resumenGranjasGuardado, type MedioResumen } from "../granjas/cliente";
 import { claseDeAgente } from "./clases";
 import "./oficina.css";
 
@@ -17,6 +17,23 @@ const carpetas: { id: CarpetaId; nombre: string; color: [string, string] }[] = [
 ];
 const mb = (b: number) => (b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`);
 const dur = (s: number | null) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}` : "");
+
+/** Miniaturas que se piden de inmediato al abrir una carpeta (las primeras filas de la cuadrícula). */
+const primerasVisibles = 15;
+const miniaturasPedidas = new Set<string>();
+/**
+ * Al pasar el cursor por una carpeta se piden sus primeras miniaturas: al abrirla ya están en la caché
+ * del navegador en vez de verse grises. Es la misma ruta privada (sesión y permisos en el servidor).
+ */
+function precargarMiniaturas(lista: Archivo[]) {
+  for (const a of lista.slice(0, primerasVisibles)) {
+    if (a.tipo !== "imagen" || !a.medioId || miniaturasPedidas.has(a.medioId)) continue;
+    miniaturasPedidas.add(a.medioId);
+    const img = new Image();
+    img.decoding = "async";
+    img.src = `/api/granjas/medios/${a.medioId}?thumbnail=480`;
+  }
+}
 
 function archivosDe(medios: MedioResumen[], encargos: Encargo[]): Record<CarpetaId, Archivo[]> {
   const res: Record<CarpetaId, Archivo[]> = { clips: [], post: [], virales: [], eventos: [], subidos: [] };
@@ -50,20 +67,24 @@ function IconoCarpeta({ color, grande = true }: { color: [string, string]; grand
  * elegir cuenta y publicar desde aquí todavía no están conectados: se muestran como vista previa.
  */
 export function Almacenamiento({ encargos, onAbrirEncargo }: { encargos: Encargo[]; onAbrirEncargo: (id: string) => void }) {
-  const [medios, setMedios] = useState<MedioResumen[] | null>(null);
+  const [medios, setMedios] = useState<MedioResumen[] | null>(() => resumenGranjasGuardado()?.medios ?? null);
   const [error, setError] = useState("");
   const [abierta, setAbierta] = useState<CarpetaId | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => {
-    const control = new AbortController();
-    pedir<Resumen>("/api/granjas", undefined, { signal: control.signal })
-      .then((r) => setMedios(r.medios))
+    let vigente = true;
+    leerResumenGranjas()
+      .then((r) => {
+        if (vigente) setMedios(r.medios);
+      })
       .catch((e: Error) => {
-        if (!control.signal.aborted) setError(e.message);
+        if (vigente) setError(e.message);
       });
-    return () => control.abort();
+    return () => {
+      vigente = false;
+    };
   }, []);
-  if (error) return <p className="of-aviso">No se pudo leer el almacenamiento: {error}</p>;
+  if (error && !medios) return <p className="of-aviso">No se pudo leer el almacenamiento: {error}</p>;
   if (!medios) return <p className="of-aviso">Abriendo el almacenamiento…</p>;
   const archivos = archivosDe(medios, encargos);
   const total = medios.reduce((s, m) => s + m.bytes, 0);
@@ -76,7 +97,14 @@ export function Almacenamiento({ encargos, onAbrirEncargo }: { encargos: Encargo
         </p>
         <div className="al-escritorio">
           {carpetas.map((c) => (
-            <button key={c.id} type="button" className="al-carpeta" onClick={() => setAbierta(c.id)}>
+            <button
+              key={c.id}
+              type="button"
+              className="al-carpeta"
+              onClick={() => setAbierta(c.id)}
+              onPointerEnter={() => precargarMiniaturas(archivos[c.id])}
+              onFocus={() => precargarMiniaturas(archivos[c.id])}
+            >
               <IconoCarpeta color={c.color} />
               {archivos[c.id].length > 0 && <span className="al-globo">{archivos[c.id].length}</span>}
               <strong>{c.nombre}</strong>
@@ -104,10 +132,10 @@ export function Almacenamiento({ encargos, onAbrirEncargo }: { encargos: Encargo
       <div className="al-dentro">
         <div className="al-archivos">
           {lista.length === 0 && <p className="of-vacio">Esta carpeta está vacía. Cuando la granja guarde algo, aparece aquí.</p>}
-          {lista.map((a) => (
+          {lista.map((a, i) => (
             <button key={a.id} type="button" className={`al-archivo ${elegido?.id === a.id ? "al-sel" : ""}`} onClick={() => setSel(a.id)}>
               <span className="al-vista">
-                {a.tipo === "imagen" && a.medioId && <img src={`/api/granjas/medios/${a.medioId}?thumbnail=480`} alt="" loading="lazy" />}
+                {a.tipo === "imagen" && a.medioId && <img src={`/api/granjas/medios/${a.medioId}?thumbnail=480`} alt="" loading={i < primerasVisibles ? "eager" : "lazy"} decoding="async" />}
                 {a.tipo === "video" && <span className="al-video">▶</span>}
                 {a.tipo === "texto" && <IconoCarpeta color={carpeta.color} grande={false} />}
               </span>

@@ -1,4 +1,73 @@
-## Relevo vigente · Eventos de El Salvador e Instagram · 17 de noviembre de 2026
+## Relevo vigente · Ezra · Radar Viral, Perfiles Multired y Laboratorio de Prompts · 29 de noviembre de 2026 (Actualizado)
+
+Rama `feat/rediseno-granjas`, sin push.
+
+- **Objetivo vigente:**
+  1. Monitorear qué está funcionando en videos virales y emergentes por temas/nichos (historias de frutas con IA, novelas coreanas, drama/morbo) y por perfiles personalizados multired (YouTube, TikTok, Instagram, Facebook).
+  2. Desarmar por qué funcionan los ganadores (gancho 0–3 s, conflicto/giro, ritmo, estilo visual, copy).
+  3. Laboratorio de Prompts evolutivo: guardar versiones (`v1`, `v2`…), registrar experimentos propios (`funciono`, `regular`, `no_funciono`, vistas, retención) y generar propuestas concretas de mejora (`v+1`) con IA local (`claude` o `astra`).
+  4. Generar guion por escenas y prototipo de video vertical (1080×1920) con subtítulos quemados usando FFmpeg ($0 en APIs de video).
+  5. Ciclo diario autónomo a las 04:30 a. m. (`America/El_Salvador`) al encender/despertar la Mac.
+
+- **Archivos implementados hasta el momento:**
+  - `src/lib/granjas/db.ts`: Migración 19 (`radar_nichos`, `radar_perfiles`, `radar_videos`, `prompt_familias`, `prompt_versiones`, `prompt_experimentos`).
+  - `src/lib/granjas/pasos.ts`: `obtenerLimiteIAMensual()` dinámico con fallback a 30 (`LIMITE_IA_MENSUAL`); despacho de pasos de radar (`radarPaso`, `analisisRadarPaso`).
+  - `src/lib/granjas/purposes.ts` y `src/features/azra/oficina/clases.ts`: agregado propósito `radar_viral` y vinculado a la clase visual `virales`.
+  - `src/lib/granjas/modelo.ts`: receta `radar_viral` registrada en `recetas`, `Receta.clave` ampliada con `radar_viral`, y `faltantesNodo` adaptado.
+  - `src/lib/granjas/pasos-radar.ts`: implementado `esGranjaRadar`, `radarPaso` (purga >30 días y top ganadores) y `analisisRadarPaso` (guion por escenas).
+  - `src/lib/radar/modelo.ts`: esquemas Zod y tipos de Nichos, Perfiles, Videos, Familias de Prompts, Versiones, Experimentos, Propuestas y Guiones.
+  - `src/lib/radar/emergentes.ts`: cálculo matemático local ($0) de aceleración (`scoreEmergente`, `ratioDespegue`, `vistasHora`, `vistasDia`, `resumirTopGanadores`).
+  - `src/lib/radar/almacen.ts`: repositorio SQLite transaccional completo (CRUD de nichos, perfiles, videos, importación manual URLs/CSV/JSON, versiones y experimentos).
+  - `src/lib/radar/youtube-radar.ts` y `multired.ts`: conectores de bajo consumo de cuota y orquestador multired (YouTube, Instagram Discovery, TikTok/FB honestos).
+  - `src/lib/radar/analisis.ts` y `render-prototipo.ts`: ingeniería inversa con IA local (`claude`/`astra`) y renderizador local FFmpeg 1080×1920.
+  - Endpoints API (`src/app/api/radar/...`):
+    - `nichos/route.ts` (CRUD)
+    - `perfiles/route.ts` (CRUD y filtrado por nicho)
+    - `perfiles/importar/route.ts` (Importación rápida por URLs/CSV)
+    - `videos/route.ts` (Listado con filtros, acción "recolectar" y acción "purgar")
+    - `laboratorio/route.ts` (Familias y versionado)
+    - `laboratorio/experimentos/route.ts` (Registro de resultados: funciono/no_funciono/regular)
+    - `analisis/route.ts` (Ingeniería inversa con IA local)
+    - `guion/route.ts` (Generación de guion por escenas)
+    - `render/route.ts` (Prototipo vertical local con FFmpeg)
+  - UI en `/azra/produccion`:
+    - `src/features/azra/produccion/radar.tsx` y `radar.css` (Radar Viral, banner 04:30 AM, perfiles multired, importador rápido, tarjetas con velocidad y despegue).
+    - `src/features/azra/produccion/laboratorio.tsx` y `laboratorio.css` (Historial de versiones, propuesta de mejora IA, registro rápido de experimentos, vista previa de guion).
+    - `src/lib/equipo/modelo.ts` y `src/features/azra/produccion/equipo.tsx`: agregadas secciones `radar` y `laboratorio` a `seccionesEquipo` y `etiquetaSeccion`.
+    - `src/features/azra/produccion/estudio.tsx`: registradas en `secciones`, `ayudaSeccion` y `navegacion`.
+
+- **Continuación (Claude, 29 nov, noche):**
+  - `estudio.tsx`: `RadarViral` y `LaboratorioPrompts` ya se dibujan en el cuerpo; «Llevar al laboratorio» abre el laboratorio con ese nicho.
+  - `messages/es.json` y `en.json`: 49 claves nuevas (`ez_radar_*`, `ez_lab_*`, `ez_laboratorio_*`), paridad exacta.
+  - `src/lib/radar/diario.ts` (`cicloRadar`): purga + rastreo de nichos y perfiles activos; un perfil que falla no detiene a los demás. Lo usan la acción `recolectar` de `/api/radar/videos` (ahora devuelve `errores` y la UI los muestra) y `scripts/radar-diario.ts` (`npm run radar:diario`).
+  - LaunchAgent `ops/macos/com.spotmi.ezra.radar.plist` (04:30 diario; launchd lo corre al despertar si la Mac dormía) con `scripts/radar-instalar.sh` / `radar-desinstalar.sh`. El despertar con `sudo pmset repeat wakeorpoweron MTWRFSU 04:25:00` lo corre el propietario (pide contraseña).
+  - `tests/radar.test.ts`: 5 pruebas (score emergente, clasificación, CRUD + top + purga, versiones/experimentos, ciclo sin YouTube).
+  - Limpieza de lint en el código de Gemini (imports y estados sin uso; efectos con `queueMicrotask` como en `equipo.tsx`; firmas de `radarPaso`/`analisisRadarPaso`).
+  - Verificado: `tsc --noEmit` 0 errores, `eslint .` 0 problemas. `npm test` en Linux: 238/242; los 4 fallos son del entorno (sharp instalado para macOS, rutas relativas), no del radar. Falta confirmar en la Mac.
+
+- **Continuación (Claude, 29–30 nov):**
+  - Radar: palabras clave sugeridas con IA local al crear o editar un nicho (`lib/radar/palabras-clave.ts`, `POST /api/radar/nichos/sugerir`); búsqueda con hasta 6 términos, `relevanceLanguage` y errores de YouTube visibles (ya no «0 videos» silencioso).
+  - Despegue real: vistas ÷ promedio de vistas por video del canal (`promediosDeCanales`, 1 unidad por 50 canales). Sin dato = 0 y la UI muestra «—». Se quitó el 2.5× inventado.
+  - YouTube «restringida» cuenta como conectada para leer.
+  - «Crear versión propia» en cada tarjeta → Laboratorio con el video como referencia (solo estructura; el guion exige historia original, sin personajes, nombres ni diálogos ajenos).
+  - Imágenes por escena: Gemini 9:16 con respaldo Astra (`lib/radar/escenas.ts`, `POST /api/radar/escenas/imagen`; cuentan en el límite diario de imágenes IA) o archivo propio subido.
+  - Render reescrito (`render-prototipo.ts`): escena por escena con su duración, imagen/video recortado a 1080×1920 o fondo liso, gancho y textos como PNG en zonas seguras (reusa `pngCapa` de Clips). Ya no usa `drawtext`, que el ffmpeg de Homebrew no trae.
+  - Publicación: receta `version_propia` («Versiones propias»: video → texto local → tu revisión → destinos), `lib/radar/enviar.ts` + `POST /api/radar/enviar`; el Laboratorio abre la granja al enviar. Nada se publica sin aprobar y autorizar.
+  - La granja «Radar viral» ya no inventa un guion genérico si la IA falla: se bloquea con el motivo.
+  - Pruebas: `tests/radar.test.ts` con 11 casos (incluye render real con ffmpeg y el flujo completo hasta la vista previa).
+
+- **Continuación (Claude, 1 dic):** despegue con motivo visible cuando YouTube no da el promedio de los canales (todos los videos del 30 nov quedaron en «—»), Laboratorio guiado sin familias, precarga de secciones y lectura compartida de `/api/granjas`. Detalle en `docs/TASKS.md` (1 dic). Commit en `feat/rediseno-granjas` con todo lo pendiente, salvo `VideoYo/` y `generated_images/`.
+
+- **Pendientes:**
+  1. En la Mac: `npm run check`, `EZRA_DIST_DIR=.next-verificar npm run build` y prueba en el navegador (Radar → Crear versión propia → imágenes → render → Enviar a revisión).
+  2. Instalar el radar diario: `bash scripts/radar-instalar.sh` (y `pmset` opcional).
+  3. ~~Commit en `feat/rediseno-granjas`~~ hecho el 1 dic. Tras `Rastrear ahora`, leer el aviso «despegue en …» para saber por qué YouTube no da el promedio.
+  4. Textos de estado fijos en español dentro de `radar.tsx` y `laboratorio.tsx` (mensajes de error) sin pasar por `tr`.
+  5. Sin voz ni música: el render lleva silencio. La narración del guion aún no se usa.
+
+---
+
+## Relevo anterior · Eventos de El Salvador e Instagram · 17 de noviembre de 2026
 
 Rama `feat/eventos-instagram` (desde `codex/ezra-actual-2026-11-04`), un commit por fase, sin push ni merge. El primer commit guarda tal cual el trabajo previo sin commit de la guía turística (Codex, 4 nov), porque la base real ya tenía su migración.
 

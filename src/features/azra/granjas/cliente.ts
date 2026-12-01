@@ -4,7 +4,7 @@ import type { Artefacto } from "@/lib/granjas/almacen";
 import type { Conexion } from "@/lib/granjas/conexiones";
 import type { ContenidoPieza } from "@/lib/granjas/pieza";
 import type { Agente } from "@/lib/produccion/modelo";
-import type { EstadoPresupuesto } from "@/lib/granjas/consumo";
+import type { EstadoPresupuesto, GastoGranja } from "@/lib/granjas/consumo";
 import type { ClipVista } from "./clips-revision";
 import { readRequest } from "@/lib/read-request";
 
@@ -30,6 +30,8 @@ export type Resumen = {
   ia: { astra: boolean; claude: boolean; gemini: boolean };
   especialistas: Agente[];
   presupuesto: EstadoPresupuesto;
+  /** Gasto de IA por granja (tokens y llamadas de Gemini, Claude y Astra). */
+  consumo?: Record<string, GastoGranja>;
 };
 export type Recibo = {
   id: string;
@@ -96,6 +98,42 @@ export async function pedir<T>(ruta: string, cuerpo?: object, options?: { signal
   if (!respuesta.ok) throw new Error(datos.error || `Error ${respuesta.status}`);
   return datos as T;
 }
+/*
+ * Resumen de granjas compartido entre la Oficina y Almacenamiento. Las dos pedían lo mismo al abrir y
+ * mostraban «Abriendo…» cada vez. Ahora:
+ * - una sola lectura en curso para todos (sin abortarla si un componente se desmonta);
+ * - la última respuesta se dibuja al instante y siempre se vuelve a leer al montar (no se confía en ella
+ *   para decidir nada: los permisos y cada mutación los vuelve a comprobar el servidor);
+ * - el menú lateral la precarga al pasar el cursor o enfocar la sección.
+ * Vive solo en la memoria de la pestaña; recargar la página la borra.
+ */
+let resumenGranjas: { valor: Resumen; en: number } | null = null;
+let resumenEnCurso: Promise<Resumen> | null = null;
+
+export function resumenGranjasGuardado(): Resumen | null {
+  return resumenGranjas?.valor ?? null;
+}
+
+export function leerResumenGranjas(): Promise<Resumen> {
+  if (resumenEnCurso) return resumenEnCurso;
+  const lectura = pedir<Resumen>("/api/granjas")
+    .then((valor) => {
+      resumenGranjas = { valor, en: Date.now() };
+      return valor;
+    })
+    .finally(() => {
+      if (resumenEnCurso === lectura) resumenEnCurso = null;
+    });
+  resumenEnCurso = lectura;
+  return lectura;
+}
+
+/** Precarga sin esperar ni mostrar errores; no repite si la última lectura tiene menos de 5 s. */
+export function precargarResumenGranjas() {
+  if (resumenGranjas && Date.now() - resumenGranjas.en < 5_000) return;
+  void leerResumenGranjas().catch(() => {});
+}
+
 export const nodoNuevo = (tipo: TipoNodo, posicion: { x: number; y: number }, agente: Agente | null = null, titulo = ""): Nodo => ({
   id: crypto.randomUUID(),
   tipo,

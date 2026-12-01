@@ -101,13 +101,13 @@ type ParteImagen = { inlineData?: { mimeType?: string; data?: string }; text?: s
  * Genera una imagen 4:5 con el modelo de imagen. Pasa por llamarGemini: presupuesto antes y
  * registro en Consumo después (los tokens de imagen llegan en usageMetadata).
  */
-export async function generarImagenGemini(contexto: ContextoGemini, prompt: string, opciones: { tiempoMs?: number } = {}) {
+export async function generarImagenGemini(contexto: ContextoGemini, prompt: string, opciones: { tiempoMs?: number; aspecto?: "4:5" | "9:16" | "1:1"; referencias?: { bytes: Buffer; mime: string }[] } = {}) {
   const r = await llamarGemini<RespuestaMinima & { candidates?: { content?: { parts?: ParteImagen[] } }[] }>(
     contexto,
     {
       model: modeloImagenGemini(),
-      contents: prompt,
-      config: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "4:5" } } as GenerateContentParameters["config"],
+      contents: opciones.referencias?.length ? [{ role: "user", parts: [{ text: prompt }, ...opciones.referencias.map((image) => ({ inlineData: { mimeType: image.mime, data: image.bytes.toString("base64") } }))] }] : prompt,
+      config: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: opciones.aspecto ?? "4:5" } } as GenerateContentParameters["config"],
     },
     { tiempoMs: opciones.tiempoMs ?? 90_000 },
   );

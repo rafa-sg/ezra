@@ -1,7 +1,8 @@
 "use client";
 import { ConexionN8n } from "./n8n";
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Plug, Unplug, ShieldCheck, Download, HardDrive } from "lucide-react";
+import { RefreshCw, Plug, Unplug, ShieldCheck, Download, HardDrive, BadgeCheck } from "lucide-react";
+import { LogoConexion } from "../produccion/logo-conexion";
 import { Modal } from "../ui";
 import { pedir, type Conexion, type ConexionesRespuesta } from "./cliente";
 
@@ -111,7 +112,7 @@ export function ConexionesGranjas({
         </p>
       )}
       {datos && !datos.claveTokens && <p className="ep-nota">{g("faltaClaveTokens")}</p>}
-      <div className="ep-conexiones">
+      <div className="ep-conexiones cx-galeria">
         {esPropietario && <ConexionN8n g={g} fecha={fecha} />}
         {(datos?.canales ?? []).map((canal) => {
           const cuentas = (datos?.conexiones ?? []).filter((c) => c.canal === canal.canal);
@@ -120,16 +121,25 @@ export function ConexionesGranjas({
           const error = [canal.errorCompartida, canal.errorPersonal].filter(Boolean).join(" · ");
           return (
             <article className="ep-conexion eg-conexion" key={canal.canal}>
-              <div className="ep-conexion-icono">{nombres[canal.canal].slice(0, 2)}</div>
+              <div className="ep-conexion-icono"><LogoConexion id={canal.canal} /></div>
               <div className="eg-conexion-cuerpo">
-                <h3>{nombres[canal.canal]}</h3>
-                <p className="eg-habilita">
-                  <b>{g("habilita")}:</b> {g(`habilita_${canal.canal}`)}
+                <h3>
+                  {nombres[canal.canal]}
+                  {cuentas.some(conectada) && <BadgeCheck size={17} className="cx-verificado" aria-label="Conectada" />}
+                </h3>
+                <p className="eg-habilita">{g(`habilita_${canal.canal}`)}</p>
+                <p className="cx-meta">
+                  {canal.configFaltante.length
+                    ? "Falta configurar en el servidor"
+                    : cuentas.length
+                      ? `Red · ${cuentas.length} ${cuentas.length === 1 ? "cuenta" : "cuentas"}`
+                      : "Red · sin cuentas"}
                 </p>
                 {canal.configFaltante.length > 0 && (
-                  <p className="ep-nota">
-                    <b>{g("falta")}:</b> {g("faltaConfig")} {canal.configFaltante.join(", ")}
-                  </p>
+                  <details className="eg-detalles-tecnicos">
+                    <summary>Qué falta</summary>
+                    <p className="ep-nota">{g("faltaConfig")} {canal.configFaltante.join(", ")}</p>
+                  </details>
                 )}
                 {!cuentas.length && !canal.configFaltante.length && (
                   <p className="ep-nota">{g("cx_sinCuentas")}</p>
@@ -159,9 +169,9 @@ export function ConexionesGranjas({
                       </ul>
                     </div>
                   ))}
-                {canal.canal === "tiktok" && <p className="ep-nota">{g("tiktokPolitica")}</p>}
-                {canal.canal === "youtube" && <p className="ep-nota">{g("youtubePolitica")}</p>}
-                <div className="ep-acciones">
+                {canal.canal === "tiktok" && !cuentas.length && <p className="ep-nota">{g("tiktokPolitica")}</p>}
+                {canal.canal === "youtube" && !cuentas.length && <p className="ep-nota">{g("youtubePolitica")}</p>}
+                <div className="ep-acciones cx-agregar">
                   {canal.puedeCompartida && (canal.canal !== "spotmi" || !compartidas.length) && (
                     <button
                       type="button"
@@ -321,7 +331,7 @@ function CuentaConexion({
         <strong>{c.identidad?.nombre ?? g("sinVerificar")}</strong>
         <span className={`ep-pill eg-con-${c.estado}`}>{g(`con_${c.estado}`)}</span>
       </div>
-      {c.aviso && <p className="ep-nota">{c.aviso}</p>}
+      {c.aviso && <p className="ep-nota cx-aviso" title={c.aviso}>{c.aviso}</p>}
       <details className="eg-detalles-tecnicos">
         <summary>{g("detallesTecnicos")}</summary>
         <dl className="eg-datos">
@@ -366,11 +376,11 @@ function CuentaConexion({
           </select>
         </label>
       )}
-      <div className="ep-acciones">
+      <div className="ep-acciones cx-acciones">
         {conectada(c) && (
           <button
             type="button"
-            className="ep-boton ep-texto"
+            className="ep-boton cx-btn cx-verificar"
             disabled={ocupado}
             onClick={() => onAccion({ accion: "verificar", id: c.id }, g("verificadaOk"))}
           >
@@ -380,13 +390,13 @@ function CuentaConexion({
         )}
         {administra && (
           <>
-            <button type="button" className="ep-boton ep-texto" disabled={ocupado} onClick={onReconectar}>
+            <button type="button" className="ep-boton cx-btn cx-reconectar" disabled={ocupado} onClick={onReconectar}>
               <RefreshCw size={15} aria-hidden="true" />
               {g("reconectar")}
             </button>
             <button
               type="button"
-              className="ep-boton ep-texto eg-peligro"
+              className="ep-boton cx-btn cx-desconectar"
               disabled={ocupado}
               onClick={() => onAccion({ accion: "desconectar", id: c.id }, g("desconectada"))}
             >

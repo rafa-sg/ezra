@@ -1,0 +1,240 @@
+.azra .pw-root {
+  padding: 24px;
+  background: var(--ep-tarjeta);
+  color: var(--ep-texto);
+}
+.azra .pw-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+.azra .pw-heading h2 {
+  margin: 0;
+  font-size: 24px;
+}
+.azra .pw-heading p,
+.azra .pw-help {
+  color: var(--ep-suave);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.azra .pw-heading > span {
+  font-size: 12px;
+}
+.azra .pw-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 0;
+  list-style: none;
+  border-bottom: 1px solid var(--ep-borde);
+}
+.azra .pw-phases li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.azra .pw-phases li[aria-current] {
+  background: #e0457b;
+  color: white;
+  font-weight: 700;
+}
+.azra .pw-phases li > span {
+  font-variant-numeric: tabular-nums;
+}
+.azra .pw-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 360px);
+  gap: 32px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.azra .pw-main,
+.azra .pw-aside {
+  min-width: 0;
+}
+.azra .pw-main label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.azra .pw-main input:not([type="checkbox"]),
+.azra .pw-main select,
+.azra .pw-main textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--ep-tarjeta);
+  color: var(--ep-texto);
+  border: 1px solid var(--ep-borde);
+  padding: 12px;
+  border-radius: 10px;
+  font: inherit;
+}
+.azra .pw-main .pw-check {
+  flex-direction: row;
+  align-items: center;
+}
+.azra .pw-root button,
+.azra .pw-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--ep-borde);
+  border-radius: 10px;
+  background: var(--ep-superficie-2);
+  color: var(--ep-texto);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.azra .pw-root button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.azra .pw-root :focus-visible {
+  outline: 3px solid #e0457b;
+  outline-offset: 3px;
+}
+.azra .pw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ep-borde);
+}
+.azra .pw-actions button:last-child,
+.azra .pw-button {
+  background: #a92f60;
+  color: white;
+}
+.azra .pw-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  margin: 20px 0;
+}
+.azra .pw-preview {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.azra .pw-aside {
+  padding: 20px;
+  border: 1px solid var(--ep-borde);
+  border-radius: 16px;
+  background: var(--ep-superficie-2);
+}
+.azra .pw-aside h3 {
+  font-size: 15px;
+  margin: 16px 0 10px;
+}
+.azra .pw-aside p {
+  line-height: 1.6;
+  font-size: 14px;
+}
+.azra .pw-aside blockquote {
+  border-left: 3px solid #e0457b;
+  margin: 14px 0;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+}
+.azra .pw-links {
+  padding-left: 20px;
+}
+.azra .pw-links li {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.azra .pw-links button {
+  margin-left: 12px;
+}
+.azra .pw-caption {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.azra .pw-message {
+  border-left: 3px solid #cf4438;
+  padding: 12px;
+}
+@media (max-width: 850px) {
+  .azra .pw-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .azra .pw-heading {
+    flex-direction: column;
+  }
+  .azra .pw-root {
+    padding: 16px;
+  }
+}
+
+.azra .pw-candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.azra .pw-candidates img {
+  width: 100%;
+  height: 85px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.azra .pw-candidates button {
+  padding: 4px;
+}
+.azra .pw-candidates button[aria-pressed="true"] {
+  outline: 3px solid #e0457b;
+  outline-offset: 2px;
+}
+.azra .pw-source-import {
+  margin: 24px 0;
+  padding: 16px;
+  border: 1px solid var(--ep-borde);
+  border-radius: 12px;
+}
+.azra .pw-source-import summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.azra .pw-history {
+  list-style: none;
+  padding: 0;
+  max-height: 400px;
+  overflow: auto;
+}
+.azra .pw-history li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ep-borde);
+  overflow-wrap: anywhere;
+}
+.azra .pw-history li span {
+  font-size: 12px;
+  color: var(--ep-suave);
+}
+
+.azra .pw-phases li { flex: 1 1 180px; padding: 0; align-items: stretch; }
+.azra .pw-phases li button { display: grid; gap: 6px; width: 100%; text-align: left; border: 1px solid var(--ep-borde); border-radius: 12px; background: transparent; color: inherit; padding: 12px; }
+.azra .pw-phases li small { font-size: 11px; font-weight: 400; }
+.azra .pw-phases li button:disabled { opacity: .65; cursor: default; }
+.azra .pw-responsibility { border-left: 3px solid #e0457b; padding: 12px 16px; background: var(--ep-fondo); border-radius: 8px; }
+.azra .pw-responsibility > span { display: block; font-size: 12px; margin-top: 6px; }
+.azra .pw-responsibility p { font-size: 14px; line-height: 1.5; }

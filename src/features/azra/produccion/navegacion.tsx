@@ -11,6 +11,8 @@ export type ItemMenu = {
   contadorAyuda?: string;
   /** Elemento propio en lugar del botón (por ejemplo, el selector de Apps). */
   elemento?: ReactNode;
+  /** Se llama al pasar el cursor o enfocar: precarga el código y los datos de la sección. */
+  alPrecargar?: () => void;
 };
 
 const sinSuscripcion = () => () => {};
@@ -47,13 +49,15 @@ export function NavegacionLateral({
   deshabilitado?: boolean;
 }) {
   const avisar = () => window.dispatchEvent(new Event("ezra:navego"));
-  const boton = ({ id, icono: Icono, etiqueta, contador, contadorAyuda }: ItemMenu) => (
+  const boton = ({ id, icono: Icono, etiqueta, contador, contadorAyuda, alPrecargar }: ItemMenu) => (
     <button
       key={id}
       className="ez-sb-item"
       aria-current={actual === id ? "page" : undefined}
       disabled={deshabilitado}
       data-tooltip={contador ? `${etiqueta} · ${contador} ${contadorAyuda ?? ""}`.trim() : etiqueta}
+      onPointerEnter={alPrecargar}
+      onFocus={alPrecargar}
       onClick={() => {
         avisar();
         onIr(id);

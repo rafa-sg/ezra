@@ -4,6 +4,7 @@ import { diagnosticoReciente, utilizable } from "@/lib/produccion/ia-local";
 import { administrador, cuerpo, errorApi } from "@/lib/granjas/api";
 import {
   actualizarGranja,
+  archiveFarms,
   crearDesdeReceta,
   crearGranja,
   duplicarGranja,
@@ -12,12 +13,13 @@ import {
 import { datosGranjaSchema, grafoSchema, recetas } from "@/lib/granjas/modelo";
 import { listarMedios } from "@/lib/granjas/medios";
 import { especialistasVisibles } from "@/lib/granjas/especialistas";
-import { estadoPresupuesto } from "@/lib/granjas/consumo";
+import { consumoPorGranja, estadoPresupuesto } from "@/lib/granjas/consumo";
 import { geminiProduccionHabilitado } from "@/lib/ia/gemini";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const accion = z.discriminatedUnion("accion", [
+  z.object({ accion: z.literal("archivar_seleccion"), granjas: z.array(z.object({ id: z.string().uuid(), revision: z.number().int().positive() })).min(1).max(200) }),
   z.object({ accion: z.literal("crear"), datos: datosGranjaSchema, grafo: grafoSchema.optional() }),
   z.object({ accion: z.literal("receta"), clave: z.string().max(40) }),
   z.object({ accion: z.literal("duplicar"), id: z.string().uuid() }),
@@ -41,6 +43,7 @@ export async function GET() {
     ]);
     return Response.json({
       granjas: listarGranjas(),
+      consumo: consumoPorGranja(),
       recetas: recetas.map((r) => ({
         clave: r.clave,
         nombre: r.datos.nombre,
@@ -101,6 +104,7 @@ export async function POST(request: Request) {
   try {
     await administrador("granjas", "escribir");
     const a = await cuerpo(request, accion);
+    if (a.accion === "archivar_seleccion") return Response.json({ granjas: archiveFarms(a.granjas) });
     const granja =
       a.accion === "crear"
         ? crearGranja(a.datos, a.grafo)

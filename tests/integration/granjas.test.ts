@@ -67,6 +67,44 @@ test(
     const admin = sessionToken("owner", base, 300);
     try {
       assert.equal((await pedir("/api/granjas")).status, 401);
+      // Mesa por fases: las nuevas rutas también comprueban sesión y revisión.
+      assert.equal((await pedir("/api/radar/proyectos")).status, 401);
+      const projectDraft = { title: "Proyecto de integración", script: { titulo: "Proyecto de integración", gancho0a3s: "Mira este proyecto", duracionTotalSegundos: 5, escenas: [{ numero: 1, segundos: 5, narracion: "Hola", promptVisual: "Viñedo" }] }, character: { name: "Rodrigo", mediaIds: [] }, sceneMedia: [null] };
+      const projectRequest = { revision: 0, draft: projectDraft };
+      assert.equal((await pedir("/api/radar/proyectos", "", { method: "POST", body: JSON.stringify(projectRequest) })).status, 401);
+      const projectResponse = await pedir("/api/radar/proyectos", admin, { method: "POST", body: JSON.stringify(projectRequest) });
+      assert.equal(projectResponse.status, 200);
+      const savedProject = await projectResponse.json();
+      assert.equal(savedProject.project.character.name, "Rodrigo");
+      assert.equal((await pedir("/api/radar/proyectos", admin, { method: "POST", body: JSON.stringify(projectRequest) })).status, 409);
+      assert.equal((await (await pedir("/api/radar/proyectos", admin)).json()).projects.length, 1);
+      assert.equal((await pedir("/api/radar/tendencias?region=SV")).status, 401);
+      assert.equal((await pedir("/api/radar/tendencias", "", { method: "POST", body: JSON.stringify({ region: "SV" }) })).status, 401);
+      const discovery = await pedir("/api/radar/tendencias?region=SV", admin);
+      assert.equal(discovery.status, 200);
+      assert.equal((await discovery.json()).snapshot, null);
+      const characterRoute = "/api/radar/personaje?scope=general";
+      assert.equal((await pedir(characterRoute)).status, 401);
+      const characterInitial = await (await pedir(characterRoute, admin)).json();
+      assert.equal(characterInitial.revision, 0);
+      const characterBody = { scope: "general", revision: 0, reference: { name: "Rodrigo", instructions: "Conservar lentes", mediaIds: [] } };
+      assert.equal((await pedir("/api/radar/personaje", admin, { method: "POST", body: JSON.stringify(characterBody) })).status, 200);
+      assert.equal((await pedir("/api/radar/personaje", admin, { method: "POST", body: JSON.stringify(characterBody) })).status, 409);
+      assert.equal((await (await pedir(characterRoute, admin)).json()).reference.name, "Rodrigo");
+      assert.equal((await (await pedir(`/api/radar/personaje?scope=${crypto.randomUUID()}`, admin)).json()).reference.name, "");
+      const postRoute = "/api/granjas/post-workflow?room=post%3Aintegration";
+      assert.equal((await pedir(postRoute)).status, 401);
+      assert.equal((await pedir("/api/granjas/post-workflow/images", "", { method: "POST", body: JSON.stringify({}) })).status, 401);
+      const emptyPost = await (await pedir(postRoute, admin)).json();
+      assert.equal(emptyPost.state.revision, 0);
+      assert.deepEqual(emptyPost.history, []);
+      const postBody = { room: "post:integration", revision: 0, action: "save", draft: { title: "Borrador de integración" } };
+      assert.equal((await pedir("/api/granjas/post-workflow", admin, { method: "POST", body: JSON.stringify(postBody) })).status, 200);
+      assert.equal((await pedir("/api/granjas/post-workflow", admin, { method: "POST", body: JSON.stringify(postBody) })).status, 409);
+      const savedPost = await (await pedir(postRoute, admin)).json();
+      assert.equal(savedPost.state.draft.title, "Borrador de integración");
+      assert.equal((await pedir("/api/granjas/post-workflow/images", admin, { method: "POST", body: JSON.stringify({ action: "search", source: "https://example.com/", authorized: false }) })).status, 422);
+
       assert.equal((await pedir("/api/granjas/n8n")).status, 401);
       assert.equal((await pedir("/api/granjas/n8n/flujo")).status, 401);
       const puente = await (await pedir("/api/granjas/n8n", admin)).json();

@@ -91,13 +91,23 @@ const errorOAuth = (amb: string, canal: CanalConexion) =>
     | { mensaje: string; fecha: string }
     | undefined;
 
+/** Filas guardadas antes de `expiraConexion`: su «expira» es el acceso de ~1 h, que se renueva solo. */
+function renuevaSola(f: Fila) {
+  if (!f.token_cifrado) return false;
+  try {
+    const secreto = descifrar<Secreto>(f.token_cifrado);
+    return Boolean(secreto.refresco) && (!secreto.expiraRefresco || Date.parse(secreto.expiraRefresco) > Date.now());
+  } catch {
+    return false;
+  }
+}
 function vista(canal: CanalConexion, f: Fila | undefined, propia = false, amb = "compartida"): Conexion {
   const adaptador = adaptadores[canal];
   const configFaltante = adaptador.configuracion();
   const identidad = f ? json<Identidad & { aviso?: string }>(f.identidad, { id: "", nombre: "" }) : null;
   let estado: EstadoConexion = f?.estado ?? (configFaltante.length ? "sin_configurar" : "requiere_oauth");
   if (configFaltante.length && !f?.token_cifrado) estado = "sin_configurar";
-  if (f?.expira && Date.parse(f.expira) < Date.now() && estado !== "sin_configurar") estado = "vencida";
+  if (f?.expira && Date.parse(f.expira) < Date.now() && estado !== "sin_configurar" && !renuevaSola(f)) estado = "vencida";
   // El último error al autorizar (que pudo no crear ninguna cuenta) se muestra si es más reciente.
   const oauthCrudo = errorOAuth(f ? ambito(f.alcance, f.dueno_id) : amb, canal);
   const oauth =
@@ -226,7 +236,7 @@ function guardarVerificacion(
       JSON.stringify(v.permisos),
       JSON.stringify(v.opciones ?? []),
       cifrar(v.secreto),
-      v.expira ?? null,
+      expiraConexion(v.secreto, v.expira),
       ahora,
     ];
     if (existente) {
@@ -278,12 +288,21 @@ function registrarErrorOAuth(amb: string, canal: CanalConexion, mensaje: string)
     .run(amb, canal, mensaje.slice(0, 500), ahoraIso());
 }
 /** Guarda un token renovado (Supabase y Google pueden cambiarlo al usarlo). Acepta id o red (compartida). */
+/**
+ * Cuándo vence la CONEXIÓN (lo que se muestra como «Vencida»). Si hay llave de renovación (refresh token),
+ * el permiso de acceso de ~1 h se renueva solo al usarse: vence la llave (o nunca, si el proveedor no
+ * da fecha). Sin llave de renovación, vence con el acceso (p. ej., el token largo de Instagram).
+ */
+export function expiraConexion(secreto: Pick<Secreto, "refresco" | "expiraRefresco">, expira: string | null | undefined) {
+  if (secreto.refresco) return secreto.expiraRefresco ?? null;
+  return expira ?? null;
+}
 export function guardarSecretoRenovado(ref: string, secreto: Secreto) {
   const f = resolver(ref);
   if (!f) return;
   base()
     .prepare("update conexiones set token_cifrado = ?, expira = ?, actualizado = ? where id = ?")
-    .run(cifrar(secreto), secreto.expiraAcceso ?? null, ahoraIso(), f.id);
+    .run(cifrar(secreto), expiraConexion(secreto, secreto.expiraAcceso), ahoraIso(), f.id);
 }
 /** Secreto descifrado. Solo para adaptadores del servidor; nunca se envía al navegador. Acepta id o red. */
 export function secretoDe(ref: string): Secreto {

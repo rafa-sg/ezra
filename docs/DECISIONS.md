@@ -851,3 +851,297 @@ Cada fase de Clerk y el middleware esperan como máximo 8 s y rechazan con 503 s
 Las lecturas relevantes del navegador tienen aborto a los 15 s, incluida la descarga/parseo del cuerpo. El aborto por desmontaje se conserva como cancelación. Eventos muestra Reintentar en el error inicial; el estudio conserva su recuperación existente. No se añaden plazos ni reintentos a mutaciones o trabajos largos de IA.
 
 Validación: npm run check con 238 pruebas, compilación aislada y 9 integraciones aprobados. La sesión real de Brave mostraba Apps con datos antes de navegar; la revisión de Eventos y la recarga quedaron sin contenido accesible legible. El documento sin sesión devolvió 307 en 51 ms y el proceso seguía en loopback: eso prueba respuesta HTTP, no recuperación de la cuenta autenticada. No se reinició el servidor ni se tocaron datos. Sigue pendiente confirmar el recorrido real y su latencia; las mediciones de INP/FPS anteriores no se presentan como resultados de esta corrección.
+
+## 2026-11-30 · Primera mesa de posts por fases
+
+La sala creativa deja de representar progreso ficticio por tiempo: ahora abre una
+mesa manual persistente con Fuentes, Fotos, Referencias, Diseño, Revisión y Entrega.
+Se guardan enlaces y notas, hasta veinte fotos candidatas con su licencia mediante
+la subida existente y una selección confirmada. Instagram/Facebook usan 1080×1350;
+WhatsApp se prepara como Estado 1080×1920. Composición local con tres plantillas,
+recorte centrado, título, marca escrita y texto aparte; no se llama a una IA.
+
+El estado se guarda en ajustes_estudio de SQLite, por usuario y clase/nombre de sala,
+con transacción inmediata y revisión optimista. Renombrar una sala abre otra clave;
+salas de la misma clase y nombre comparten el borrador del usuario. Queda pendiente
+pasar un identificador estable de granja desde Oficina sin alterar el trabajo ajeno
+en estudio.tsx. No son aún ejecuciones del trabajador ni piezas de la bandeja general.
+
+Aprobar exige fotografía autorizada no generada, confirmación de selección, campos
+completos y un diseño ya guardado en Revisión. Una huella del contenido (incluidas
+fuentes, referencias y candidatos) invalida aprobación ante cambios. La fase no
+cambia la huella. Exportar exige revisión y huella vigentes y entrega ZIP con PNG,
+texto y procedencia; no publica ni autoriza cuentas. Un borrador nuevo reemplaza el
+actual, previo aviso en la interfaz; se debe descargar para conservar la entrega.
+
+Memoria inicial: decisiones de aprobación con estilo, canal, motivo y huella, hasta
+200 por sala/usuario. El nuevo borrador propone la última dirección elegida. No es
+entrenamiento ni evidencia de rendimiento. Pendientes: extracción por conectores,
+consulta automática de referencias, métricas verificadas/comparables, historial de
+posts independiente y producción por lotes o múltiples destinos simultáneos.
+
+No se activan servicios, tareas programadas ni publicación. Las otras especialidades
+conservan su animación de ejemplo. Se corrige la colisión CSS entre la cabecera de
+la sala y las barras de métricas, que ocultaba Salir de la sala.
+
+## 2026-11-30 · Posts: imágenes desde fuentes e historial conservado
+
+La mesa usa ahora `farm:<id>` como identidad estable, recibida desde Oficina.
+Una migración explícita autenticada de escritura copia el borrador y las entregas
+anteriores del mismo usuario desde la clave clase/nombre; conserva el original,
+es idempotente y no reemplaza un destino con revisión guardada. El nombre actual
+solo se usa como alias para recuperar registros de la primera versión.
+
+Cada aprobación guarda además una instantánea independiente (id, borrador, huella,
+fecha y motivo) en ajustes_estudio. Se puede descargar aunque se prepare otro post
+o se edite el borrador actual; el contenido nuevo exige su propia aprobación.
+La exportación incluye la licencia real, sha256 y procedencia de la foto. Se
+conservan las entregas sin recortar el historial; no se borran fotos ni registros.
+Las imágenes se renderizan desde su contenido aprobado al descargar: no se guarda
+un PNG independiente por aprobación. Una futura modificación del renderizador
+necesitará versionar plantillas para preservar exactamente la composición antigua.
+
+Nuevo importador de fotos en Fuentes/Fotos, solo a pedido y con autorización:
+- Páginas web: lectura acotada de robots.txt y metadatos de imágenes, sin guardar
+  el HTML ni enviar su contenido a modelos. Fallos de robots impiden consultar;
+  404 permite continuar. HTTPS, límites y bloqueo de destinos privados existentes.
+- Instagram/Facebook: usa buscarMediosPublicacion existente, sin scraping ni nuevas
+  autorizaciones. Facebook conserva su limitación actual de lectura y muestra el
+  motivo del conector; no se presenta como extracción operativa universal.
+- Buscar devuelve hasta 12 enlaces, sin descargar todas sus imágenes. Incorporar
+  vuelve a validar que la imagen figure en la fuente, exige licencia escrita,
+  verifica archivo estático y tamaño, normaliza a JPEG y registra procedencia.
+- La foto incorporada queda candidata y requiere selección confirmada; nunca se
+  publica ni se aprueba por importarla. No se activan servicios de pago.
+
+Pruebas con respuestas controladas: metadatos sin descarga inicial, permiso,
+pertenencia a la fuente, denegación de robots y red sin acceso; historial privado,
+conservación tras nuevo post y migración sin borrado/sobrescritura. No sustituyen
+una consulta real a las cuentas sociales y sus permisos actuales.
+
+## 2026-11-30 · Laboratorio: identidad visual por foto de referencia
+
+Por petición del propietario, el editor muestra «Personaje y cara de referencia»:
+nombre, indicaciones de apariencia y hasta tres imágenes JPEG/PNG/WebP de la misma
+persona, cada una de hasta 8 MB. La subida exige autor/permiso escrito y confirmación
+del usuario. Usa el almacenamiento de medios existente; quitar una foto de la
+selección no borra el archivo. Se pueden guardar referencias por usuario y familia
+de prompts (o general), con revisión optimista en ajustes_estudio.
+
+Generar/Otra imagen adjunta las referencias actuales a la petición real, no solo
+sus nombres al prompt. El servidor valida y normaliza las imágenes (sin metadatos,
+JPEG de hasta 1200 px) antes de enviarlas. Gemini recibe partes inlineData; Astra
+recibe archivos temporales adjuntos mediante --image del CLI local, verificado en
+codex exec --help, y los elimina en finally. La generación de escenas especifica
+9:16 también en Astra, corrigiendo su instrucción fija anterior de 4:5.
+
+La guía de identidad pide conservar rostro/rasgos y adaptarlos al estilo del guion,
+priorizando las fotos sobre descripciones faciales genéricas contradictorias.
+Cuando no hay referencia se conserva la instrucción anterior. El parecido no se
+promete exacto. Las escenas existentes no se regeneran automáticamente: el usuario
+pulsa Otra imagen; añadir o guardar fotos no genera ni activa facturación. Se
+conservan proveedores configurados, presupuestos y límites existentes. La interfaz
+explica que generar transmite las fotos seleccionadas al proveedor configurado.
+
+Tres pruebas con medios ficticios validan normalización, referencias de escena,
+transporte real de bytes al SDK/CLI simulado y limpieza temporal. No se ejecutó
+ningún proveedor real ni se transmitió una foto personal durante la implementación.
+
+
+## 2026-11-30 · Retirar granjas y crear flujos vacíos
+
+La oficina permite eliminar una sala (incluidas sus copias del mismo nombre) o
+todas las granjas visibles mediante una selección explícita de IDs y revisiones.
+La operación es un archivado recuperable desde Eliminadas: conserva contenido e
+historial, desactiva horarios, pausa ejecuciones y revoca autorizaciones vigentes.
+El lote es atómico; conflictos de revisión o trabajos pendientes/en curso impiden
+retirarlo. Reanudar exige restaurar y activar primero la granja.
+
+Crear desde cero pide nombre, objetivo y formato y abre Configurar con grafo,
+canales y dominios vacíos, sin receta heredada. Las archivadas no consumen el
+límite de creación. No se eliminaron ni modificaron granjas reales para probarlo.
+
+
+## 2026-11-30 · Animaciones como referencia en plantillas
+
+La pantalla de recetas incluye una galería de referencias: posts para redes,
+clips, videos virales y eventos. Clips/virales/eventos reutilizan sus animaciones
+existentes; posts ilustra las seis fases del flujo actual. Se abren bajo demanda
+en un diálogo con pausa y reinicio, sin montar PostWorkflow ni ejecutar llamadas
+de producción. Se distinguen como ejemplos y no como resultados reales. El
+intervalo respeta reducir movimiento; al cerrar se desmonta la animación.
+
+
+## 2026-11-30 · Retirar catálogo de recetas
+
+Por petición del propietario se quitan las tarjetas de recetas destacadas y
+Otras recetas de la pantalla de referencias. Se conserva la galería animada y
+un único acceso Crear desde cero que crea un grafo vacío y abre su configuración,
+sin canales ni dominios preseleccionados. Las recetas internas y granjas existentes
+se conservan para no romper datos históricos ni importaciones.
+
+
+## 2026-11-30 · Miniaturas con el resultado final en la galería
+
+Cada tarjeta de «Animaciones de referencia» muestra el resultado terminado de su
+plantilla (post 4:5, tres clips 9:16, referencia con curva de retención y receta,
+tarjeta de evento verificada) en `granjas/template-previews.tsx`. La misma pieza,
+en grande, es el último paso («Entrega») de la animación del diálogo, pasada por
+`AnimationPreview` con la prop `final`; las salas de trabajadores no la reciben y
+siguen igual. Cuentas y fuentes son ficticias (`escapadas.demo`, `@cultura.demo`)
+y las fotos son CSS, sin imágenes externas. Con reducir movimiento, el diálogo
+muestra directamente la entrega y no hay animaciones. Solo presentación.
+
+
+## 2026-11-30 · Primera etapa del estudio audiovisual
+
+El Laboratorio incorpora proyectos privados por usuario: hasta 30 snapshots con
+guion, personaje y medios por escena. Se guardan explícitamente en ajustes_estudio
+con revisión optimista; abrir exige advertir si hay trabajo en pantalla. Los medios
+se validan en servidor y no se copian ni se eliminan. Referencias del proyecto se
+precargan en el editor de personaje con ámbito propio. No hay entrenamiento facial.
+
+Edición por escena: duración, narración, texto, descripción visual y reordenamiento
+que mueve también el medio asociado. Los cambios invalidan el render visible. El
+plan de producción se descarga con escenas para trabajar con un generador externo;
+no contiene archivos de referencia ni crea trabajos remotos. Límite 180 segundos.
+Esta etapa no implementa generación de movimiento, voz, inpainting, timeline con
+pistas, comparación de variaciones ni trabajos remotos recuperables.
+
+Alternativas: Higgsfield MCP/CLI utiliza créditos del plan; API es un producto
+separado facturado por uso. No se activaron proveedores, claves ni gasto automático.
+Siguiente etapa: elegir acceso a video, presupuestar una escena, persistir solicitud
+remota antes de enviarla, recuperar estado y almacenar resultado para revisión.
+
+
+## 2026-11-30 · Granjas de posts por procedimiento
+
+Las granjas de publicación custom/Instagram/Facebook/post de eventos abren por
+defecto el procedimiento de posts, ligado al mismo farm:id usado en la oficina.
+La configuración de nodos y horarios permanece accesible como avanzada. No se
+reclasifican ni se eliminan los grafos anteriores. Cada fase indica función,
+responsabilidad y mecanismo real: conectores, composición local o decisión humana.
+No se presentan roles nominales como agentes IA ejecutados.
+
+El procedimiento reúne publicaciones, valida fotos, selecciona referencias,
+recorta/titula, revisa/mejora y exporta. Se añaden posición horizontal/vertical y
+zoom: el render de Sharp aplica el recorte, no solo una vista CSS. Crop se guarda
+y forma parte de la aprobación; valores por defecto mantienen hashes históricos.
+Pedir cambios exige versión guardada en revisión y motivo; registra la observación
+y devuelve el post a diseño, sin borrar entregas aprobadas. No publica en redes.
+
+
+## 2026-11-30 · Procedimiento ilustrado en la tarjeta de la oficina
+
+Las salas de posts muestran una vista explicativa de seis etapas aun con grafo
+vacío: biblioteca, selección, referencias, recorte/título, revisión y entrega.
+Se reutiliza la ilustración de ejemplo de plantillas. La animación permite pausa,
+selección de etapa y acceso al procedimiento real. No muestra un trabajo simulado
+como si se estuviera ejecutando. Se pausa fuera de pantalla y con pestaña oculta,
+respeta reducir movimiento y limpia temporizador/observador al desmontarse.
+Los objetivos largos se resumen sin cambiar los datos; el texto completo queda
+en un desplegable.
+
+Referencia visual consultada en navegador: reel DfTLJWNzRHJ de creativersosv,
+cartoon 2D de Gabo y Pao con contornos oscuros y subtítulos. No se descargó ni
+se incorporó material del autor a la aplicación. No se infiere el proveedor
+con que fue creado ni se promete entrenamiento automático por guardar enlaces.
+
+
+## 2026-11-30 · Estudio ilustrado en bucle dentro de la sala
+
+La vista explicativa de posts ahora representa nueve momentos: biblioteca,
+selección, referencias, recorte, escritura progresiva, revisión, corrección,
+aprobación y guardado. Paisajes vectoriales CSS originales, sin imágenes externas.
+Una miniatura viaja hacia Guardados y aparecen los archivos de ejemplo. El usuario
+aprobó la distribución en su captura; el pulido conserva ancho y distribución,
+añadiendo iconos y progreso. Ejemplo señalado, sin llamadas ni escrituras reales.
+Ciclo de unos 35 segundos, pausa y selección manual de momentos.
+
+
+## 2026-11-30 · Sala de posts horizontal compacta
+
+Cabecera en una fila: nombre e instrucciones desplegables a la izquierda y
+Configurar, Eliminar (icono con nombre accesible) y Entrar a la derecha. Se retira
+Setup decorativo y la acción duplicada dentro de la animación. El ancho no cambia.
+La animación conserva tres columnas y bucle completo, con lienzo de 145×181,
+miniaturas y textos menores, altura de estudio entre 250 y 290 px. En móvil se
+reorganizan las columnas para conservar legibilidad. No se escalan botones con
+transform ni se recorta contenido de trabajo.
+
+Verificación visual en Brave con cuenta del propietario: tarjeta completa, desde
+cabecera hasta pie, visible en la misma pantalla sin desplazar. Solo navegación,
+sin crear, modificar ni eliminar granjas reales.
+
+
+## 2026-11-30 · Descubrimiento de temas antes de crear nichos
+
+Radar incluye una sección independiente de los nichos guardados. Consulta bajo
+demanda Google Trends RSS, titulares recientes de Google News por seis categorías
+y el ranking mostPopular de YouTube mediante la conexión existente. Regiones SV,
+MX y US explícitas, sin sustitución silenciosa. No usa IA ni activa gasto facturado.
+
+Se distinguen búsquedas, actualidad y ranking popular: ninguna tarjeta afirma
+viralidad multired ni crecimiento medido. Referencias incluyen enlace, fecha y
+evidencia descriptiva. Noticias/búsquedas de hasta 48 h; videos de hasta 7 días.
+Las categorías se alternan para no llenar la primera página con una sola temática.
+Si una fuente falla o no soporta una región, se muestra su aviso y se conserva
+la disponibilidad de las demás. No se inventan tendencias.
+
+Caché compartida por región de 15 min, lectura máxima de 24 h y deduplicación por
+enlace; solicitudes concurrentes se reúnen. Endpoints externos fijos, tiempo y
+tamaño limitados. GET solo lee caché; POST requiere escritura y consulta fuentes.
+Convertir en nicho prepara nombre y palabras clave editables, conserva región y
+requiere guardar en el formulario existente. No crea ni rastrea un nicho al elegir.
+
+Comprobación con datos aislados: México devolvió Google Trends y noticias reales;
+YouTube informó ausencia de conexión en la base de prueba. En Brave se observaron
+referencias populares de YouTube para SV en la sesión del propietario. No se
+crearon nichos reales durante la comprobación visual.
+
+
+## 2026-11-30 · Plantillas utilizables y galería enfocada
+
+La vista de referencias se centra en elegir un flujo: se retira PanoramaGranjas
+de esta pantalla, junto con su hero, tarjetas duplicadas de granjas con métricas
+y bloque vacío de última ejecución. La oficina conserva el acceso a las granjas
+existentes. Crear desde cero queda en una franja compacta, archivadas en un
+desplegable y especialistas en su sección secundaria. No se eliminan datos.
+
+Cada tarjeta separa Ver animación de Usar plantilla. La vista previa también
+permite crear. Los botones usan la API autenticada existente, muestran espera,
+exponen errores y abren la granja recién creada sin ejecutarla. Posts prepara
+el procedimiento guiado (grafo vacío deliberado); clips, referencias y eventos
+instancian sus flujos existentes, con nodos e IDs nuevos. Requisitos visibles.
+La plantilla no importa fotos, métricas ni contenido ficticio de la demostración.
+
+La prueba de las cuatro operaciones detectó que radar_viral configuraba 20 fuentes
+por paso pese al máximo permitido de 10: se corrige a 10. Dos pruebas aisladas
+comprueban creación, propósito, independencia de nodos y ausencia de trabajos.
+
+
+## 2026-11-30 · Ajustes prácticos antes del lienzo de agentes
+
+En Clips, el editor muestra primero material propio/autorizado, vista del video,
+referencia de Videos virales aprobada, criterios, cantidad y duración. Guardar usa
+la revisión de la granja y actualiza ajustes.clips, medios del nodo Material,
+encargo del nodo Referencias e instrucciones de Momentos. Conserva IDs, aristas,
+proveedores, revisión y destinos. Los requisitos pendientes se explican; guardar
+no ejecuta ni publica. Se permite guardar configuración parcial para continuar.
+
+El selector excluye nuevos medios sin permiso y ofrece subida con declaración de
+origen/constancia mediante la API existente. El backend conserva sus validaciones
+de material y referencia al ejecutar. Durante ejecución o cambios de grafo sin
+guardar, se bloquean los controles prácticos para evitar sobrescribir cambios.
+Si el grafo contiene varios Material/Referencias/Momentos, no se adivina cuál
+modificar: se deriva a configuración avanzada.
+
+Horarios, añadir agentes, lienzo e inspector quedan en Configuración avanzada,
+plegada por defecto. La revisión de clips existentes sigue fuera del desplegable.
+Los posts conservan su procedimiento visual existente y el acceso avanzado.
+No se añadió un control decorativo de subtítulos: se explica el comportamiento
+actual del render, sin prometer opciones aún no implementadas.
+
+## 2026-11-30 · Revisión personal GSEA fuera del render de Ezra
+
+El propietario autorizó usar los archivos de VideoYo para construir su presentación. La primera entrega es técnica y local: conserva voz original y orden de tomas, acorta silencios largos y permite editar/exportar rangos desde VideoYo/Revision/index.html. No se afirma selección de frases fluidas sin escuchar/transcribir. No se modifica el proyecto CapCut existente ni se crea una granja ficticia. Material de apoyo aún sin sincronizar; funciones de pausa y mezcla de voz no implementadas en Ezra. Originales intactos y sin publicación.

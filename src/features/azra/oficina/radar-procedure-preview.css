@@ -1,0 +1,91 @@
+/* Demostración de «Radar viral y prompts»: mismo armazón que la de posts, en morado. */
+.azra .radar-procedure { --rd: #7a5bd6; --rd-suave: #f1edfd; --rd-borde: #e2daf7; color: #2b2540; background: #fdfcff; border-color: #e6e0f5; box-shadow: 0 12px 36px #4a2f9a0d; }
+.azra .radar-procedure .rp-eyebrow { color: #6f5aa8; }
+.azra .radar-procedure .rp-eyebrow > span { background: var(--rd); }
+.azra .radar-procedure .rp-pause { border-color: var(--rd-borde); color: #55468a; }
+.azra .radar-procedure .rp-stages button { background: #f4f1fb; color: #7d7499; }
+.azra .radar-procedure .rp-stages button[aria-current] { background: var(--rd); color: #fff; box-shadow: 0 3px 10px #7a5bd630; }
+.azra .radar-procedure .rp-overall-progress { background: #ece6fa; }
+.azra .radar-procedure .rp-overall-progress > i { background: var(--rd); }
+.azra .radar-procedure .rp-studio, .azra .radar-procedure .rp-library, .azra .radar-procedure .rp-inspector { border-color: #ebe6f6; }
+.azra .radar-procedure .rp-panel-label small { background: var(--rd-suave); }
+.azra .radar-procedure .rp-desk { background-color: #f3f0fb; background-image: radial-gradient(#dcd3f1 1px, transparent 1px); }
+.azra .radar-procedure .rp-desk-bar { background: #fdfcffd9; border-color: #e5def5; color: #7e7599; }
+.azra .radar-procedure .rp-desk-bar > span { display: flex; align-items: center; gap: 5px; }
+.azra .radar-procedure .rp-cursor { color: var(--rd); }
+.azra .radar-procedure .rp-import-progress { background: #e6dff7; }
+.azra .radar-procedure .rp-import-progress i { background: var(--rd); }
+.azra .radar-procedure .rp-floating-note { color: #5a4699; box-shadow: 0 4px 14px #4a2f9a20; }
+.azra .radar-procedure .rp-footer { color: #8e86a6; }
+
+/* Frutas de ejemplo (figuras simples). */
+.azra .radar-procedure .rd-fruta { position: absolute; display: block; border-radius: 50%; }
+.azra .radar-procedure .rd-fruta-a { width: 34%; aspect-ratio: 1; left: 18%; bottom: 18%; background: #e2454f; border-radius: 50% 50% 45% 45% / 55% 55% 45% 45%; }
+.azra .radar-procedure .rd-fruta-a::after { content: ""; position: absolute; left: 30%; top: -14%; width: 40%; height: 22%; background: #3e9a52; border-radius: 50% 50% 0 0; }
+.azra .radar-procedure .rd-fruta-b { width: 42%; height: 18%; right: 10%; bottom: 26%; background: #f2c94c; border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%; transform: rotate(-18deg); }
+.azra .radar-procedure .rd-mini, .azra .radar-procedure .rd-toma { position: relative; display: block; overflow: hidden; background: linear-gradient(160deg, #8f6fe0, #3d2f6b); }
+.azra .radar-procedure .rd-tono-1 { background: linear-gradient(160deg, #f29e5b, #7b3d55); }
+.azra .radar-procedure .rd-tono-2 { background: linear-gradient(160deg, #5bc2a6, #284f6b); }
+.azra .radar-procedure .rd-tono-3 { background: linear-gradient(160deg, #c3c0cf, #6c6880); }
+.azra .radar-procedure .rd-play { position: absolute; right: 4px; bottom: 4px; color: #fff; fill: #fff; opacity: .9; }
+.azra .radar-procedure .rd-toma-1 { background: linear-gradient(170deg, #ffb37a, #a1476a); }
+.azra .radar-procedure .rd-toma-2 { background: linear-gradient(170deg, #9be0c9, #3a6d8a); }
+.azra .radar-procedure .rd-toma-3 { background: linear-gradient(170deg, #c9a8ff, #4b3a86); }
+
+/* Biblioteca: nicho, palabras clave y videos detectados. */
+.azra .radar-procedure .rd-nicho { min-height: 26px; padding: 6px 9px; border-radius: 8px; border: 2px solid var(--rd); background: #fff; font-size: 11px; font-weight: 700; }
+.azra .radar-procedure .rd-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; min-height: 18px; }
+.azra .radar-procedure .rd-chips span { padding: 3px 7px; border-radius: 20px; background: var(--rd-suave); color: #5a4699; font-size: 8px; animation: rp-appear .3s ease both; }
+.azra .radar-procedure .rd-detectados { margin: 12px 0 6px !important; }
+.azra .radar-procedure .rd-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.azra .radar-procedure .rd-lista li { display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 8px; background: #f6f4fc; border: 2px solid transparent; animation: rp-appear .3s ease both; }
+.azra .radar-procedure .rd-lista .rd-mini { width: 34px; aspect-ratio: 16 / 9; border-radius: 4px; flex-shrink: 0; }
+.azra .radar-procedure .rd-lista li > div { min-width: 0; }
+.azra .radar-procedure .rd-lista b { display: block; font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azra .radar-procedure .rd-lista small { font-size: 8px; color: #8a80a6; }
+.azra .radar-procedure .rd-lista .rd-elegido { border-color: var(--rd); background: var(--rd-suave); }
+.azra .radar-procedure .rd-lista .rd-vacio { background: none; color: #a79fc0; font-style: italic; font-size: 9px; }
+
+/* Mesa. */
+.azra .radar-procedure .rd-sugerir { width: 190px; max-width: 100%; min-height: 160px; border: 2px dashed #cbbcef; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; padding: 14px; box-sizing: border-box; color: #8f7cc9; text-align: center; background: #fdfcff90; }
+.azra .radar-procedure .rd-sugerir strong { font-size: 11px; color: #5a4699; }
+.azra .radar-procedure .rd-sugerir > span { font-size: 9px; }
+.azra .radar-procedure .rd-resultados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(330px, 100%); }
+.azra .radar-procedure .rd-tarjeta { position: relative; padding: 5px; border-radius: 9px; background: #fff; border: 2px solid #ebe6f6; box-shadow: 0 6px 16px #3d2f6b12; transition: opacity .3s ease, border-color .3s ease; animation: rp-appear .35s ease both; }
+.azra .radar-procedure .rd-tarjeta .rd-mini { aspect-ratio: 16 / 9; border-radius: 5px; }
+.azra .radar-procedure .rd-tarjeta > b { display: block; font-size: 8px; margin: 4px 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azra .radar-procedure .rd-metricas { display: flex; align-items: center; gap: 4px; font-size: 7px; color: #7e7599; }
+.azra .radar-procedure .rd-barra { flex: 1; height: 4px; border-radius: 4px; background: #eee9f8; overflow: hidden; }
+.azra .radar-procedure .rd-barra i { display: block; height: 100%; background: #b9a7ec; transition: width .16s linear; }
+.azra .radar-procedure .rd-metricas em { font-style: normal; font-weight: 700; color: #8f8aa3; }
+.azra .radar-procedure .rd-despega .rd-barra i { background: #e9a23b; }
+.azra .radar-procedure .rd-despega .rd-metricas em { color: #c27a14; }
+.azra .radar-procedure .rd-tarjeta-elegida { border-color: var(--rd); box-shadow: 0 8px 22px #7a5bd633; }
+.azra .radar-procedure .rd-atenuada { opacity: .45; }
+.azra .radar-procedure .rd-boton { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 4px; padding: 3px; border-radius: 20px; background: var(--rd); color: #fff; font-size: 7px; font-weight: 700; animation: rp-appear .4s ease both; }
+.azra .radar-procedure .rd-analisis { display: grid; gap: 6px; width: min(260px, 100%); }
+.azra .radar-procedure .rd-referencia { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 9px; background: #fff; border: 1px solid #e5def5; }
+.azra .radar-procedure .rd-referencia .rd-mini { width: 56px; aspect-ratio: 16 / 9; border-radius: 5px; flex-shrink: 0; }
+.azra .radar-procedure .rd-referencia small { display: block; font-size: 7px; color: #8a80a6; }
+.azra .radar-procedure .rd-referencia b { display: block; font-size: 9px; }
+.azra .radar-procedure .rd-patron { display: flex; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 8px; background: var(--rd-suave); font-size: 9px; color: #6f5aa8; animation: rp-appear .35s ease both; }
+.azra .radar-procedure .rd-patron b { color: #2b2540; }
+.azra .radar-procedure .rd-guion { width: min(250px, 100%); padding: 10px; border-radius: 10px; background: #fff; border: 1px solid #e5def5; box-shadow: 0 8px 20px #3d2f6b14; display: grid; gap: 5px; }
+.azra .radar-procedure .rd-guion-titulo { display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 700; color: #5a4699; margin-bottom: 2px; }
+.azra .radar-procedure .rd-escena { display: flex; gap: 6px; align-items: center; font-size: 9px; animation: rp-appear .3s ease both; }
+.azra .radar-procedure .rd-escena > span { flex-shrink: 0; width: 22px; padding: 2px 0; border-radius: 5px; background: var(--rd-suave); color: #5a4699; font-size: 8px; font-weight: 700; text-align: center; }
+.azra .radar-procedure .rd-tomas { display: flex; gap: 8px; }
+.azra .radar-procedure .rd-toma-celda { width: 54px; text-align: center; }
+.azra .radar-procedure .rd-toma-celda .rd-toma, .azra .radar-procedure .rd-toma-vacia { width: 54px; aspect-ratio: 9 / 16; border-radius: 6px; }
+.azra .radar-procedure .rd-toma-vacia { display: grid; place-items: center; border: 2px dashed #cbbcef; color: #a99ad6; box-sizing: border-box; }
+.azra .radar-procedure .rd-lista-toma .rd-toma { animation: rp-appear .4s ease both; box-shadow: 0 6px 14px #3d2f6b26; }
+.azra .radar-procedure .rd-toma-celda small { display: block; margin-top: 4px; font-size: 7px; color: #8a80a6; }
+.azra .radar-procedure .rd-vertical { position: relative; width: 112px; aspect-ratio: 9 / 16; border-radius: 9px; overflow: hidden; box-shadow: 0 12px 28px #3d2f6b33; animation: rp-appear .4s ease both; }
+.azra .radar-procedure .rd-vertical .rd-toma { position: absolute; inset: 0; }
+.azra .radar-procedure .rd-gancho { position: absolute; top: 9%; left: 7%; right: 7%; padding: 5px; border-radius: 7px; background: #624bbde8; color: #fff; font-size: 7px; line-height: 1.25; text-align: center; }
+.azra .radar-procedure .rd-texto { position: absolute; bottom: 18%; left: 7%; right: 7%; padding: 4px; border-radius: 6px; background: #0a0c14c7; color: #fff; font-size: 7px; font-weight: 700; text-align: center; }
+.azra .radar-procedure .rd-aprobado { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px; background: #dff4e8; color: #2f6b49; font-size: 8px; font-weight: 700; animation: rp-appear .3s ease both; }
+.azra .radar-procedure .rd-enviando { animation: rd-enviar 3.8s ease-in-out both; }
+@keyframes rd-enviar { 0%, 45% { transform: none; opacity: 1; } 85%, 100% { transform: translate(150px, 60px) scale(.2); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .azra .radar-procedure *, .azra .radar-procedure *::before { animation: none !important; transition: none !important; } }

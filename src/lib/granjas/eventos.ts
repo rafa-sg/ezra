@@ -894,15 +894,28 @@ export function marcarInstagram(id: string, estado: Evento["igEstado"]) {
  * Nunca borra los enviados a Spotmi ni los que tienen post de Instagram: son historial de publicación.
  * Antes guarda una copia de la base en la carpeta de respaldos y deja el detalle en la auditoría.
  */
+/** Vencido: terminó antes de hoy (desde el día siguiente a su fecha final, igual que la bandeja). */
+const VENCIDO = "coalesce(fecha_fin, fecha) is not null and coalesce(fecha_fin, fecha) <= ?";
+/** Protegido: ya se envió a Spotmi o tiene post de Instagram (historial de publicación). */
+const PROTEGIDO = `(spotmi_estado is not null or spotmi_clave is not null or spotmi_propuesta_id is not null
+  or exists (select 1 from posts_ig p where p.evento_id = eventos.id))`;
+
+/** Cuántos vencidos se pueden borrar y cuántos se conservan; misma regla que `borrarEventosVencidos`. */
+export function contarEventosVencidos(hoy = diaLocal(new Date())) {
+  const f = base()
+    .prepare(
+      `select coalesce(sum(case when ${PROTEGIDO} then 0 else 1 end), 0) as borrables,
+              coalesce(sum(case when ${PROTEGIDO} then 1 else 0 end), 0) as protegidos
+       from eventos where ${VENCIDO}`,
+    )
+    .get(sumarDias(hoy, -1)) as { borrables: number; protegidos: number };
+  return { borrables: Number(f.borrables), protegidos: Number(f.protegidos) };
+}
+
 export function borrarEventosVencidos(actor: string, hoy = diaLocal(new Date())) {
   const limite = sumarDias(hoy, -1);
   const filas = base()
-    .prepare(
-      `select id, titulo, coalesce(fecha_fin, fecha) as fin from eventos
-       where coalesce(fecha_fin, fecha) is not null and coalesce(fecha_fin, fecha) <= ?
-         and spotmi_estado is null and spotmi_clave is null and spotmi_propuesta_id is null
-         and not exists (select 1 from posts_ig p where p.evento_id = eventos.id)`,
-    )
+    .prepare(`select id, titulo, coalesce(fecha_fin, fecha) as fin from eventos where ${VENCIDO} and not ${PROTEGIDO}`)
     .all(limite) as { id: string; titulo: string; fin: string }[];
   if (!filas.length) return { borrados: 0, respaldo: null as string | null };
   const respaldo = respaldarBase("antes-de-borrar-vencidos");

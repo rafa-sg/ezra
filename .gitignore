@@ -9,6 +9,7 @@ playwright-report/
 *.tsbuildinfo
 .env*
 !.env.example
+!.env.tunel.example
 .DS_Store
 *.log
 coverage/

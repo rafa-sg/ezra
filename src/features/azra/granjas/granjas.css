@@ -2381,3 +2381,10 @@
 .azra .cx-cuenta-cabeza strong {
   overflow-wrap: anywhere;
 }
+.azra .eg-custom-farm-inline { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; padding:18px 20px; border:1px solid var(--ep-borde); border-radius:14px; }
+.azra .eg-custom-farm-inline strong { font-size:14px; }
+.azra .eg-custom-farm-inline p { margin:5px 0 0; font-size:12px; }
+.azra .eg-secondary-panel { padding:16px 20px; border:1px solid var(--ep-borde); border-radius:14px; }
+.azra .eg-secondary-panel summary { cursor:pointer; font-size:13px; font-weight:600; }
+.azra .eg-secondary-panel summary > span { margin-left:8px; color:var(--ep-suave); font-size:11px; }
+.azra .eg-secondary-panel .eg-lista { margin-top:16px; }

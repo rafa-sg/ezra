@@ -1,0 +1,10 @@
+# ~/.cloudflared/config.yml — lo escribe scripts/tunel-instalar.sh (reemplaza TUNNEL_ID y USUARIO).
+# El túnel sale desde esta Mac hacia Cloudflare: no se abre ningún puerto en tu router.
+tunnel: TUNNEL_ID
+credentials-file: /Users/USUARIO/.cloudflared/TUNNEL_ID.json
+
+ingress:
+  - hostname: ezra.spotmi.com.sv
+    service: http://127.0.0.1:3100
+  # Cualquier otra dirección que llegue al túnel: 404.
+  - service: http_status:404

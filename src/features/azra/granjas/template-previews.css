@@ -1,0 +1,215 @@
+/* Vistas previas del resultado final de cada plantilla (decorativas, datos de ejemplo).
+   Todo se mide en em: la miniatura y la versión grande son la misma pieza a otro tamaño. */
+
+/* Las tarjetas de receta pintan todos sus span (color y 13 px); aquí cada pieza decide. */
+.azra .eg-receta .tp,
+.azra .eg-receta .tp :where(span) {
+  color: inherit;
+  font-size: inherit;
+}
+
+.azra .tp {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-align: left;
+  font-weight: 400;
+  color: var(--ep-texto, #0f0f14);
+}
+.azra .tp .tp-icono {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  color: currentColor;
+  stroke-width: 2;
+}
+
+/* Tamaños: la miniatura se ajusta al ancho de la tarjeta; la grande, al del visor. */
+.azra .template-animation-cover .tp-post { font-size: 8.4px; }
+.azra .template-animation-cover .tp-clips { font-size: min(11px, 5cqi); }
+.azra .template-animation-cover .tp-referencia { font-size: min(10.5px, 4.6cqi); }
+.azra .template-animation-cover .tp-evento { font-size: min(11.5px, 5.6cqi); }
+.azra .pt-entrega .tp-post { font-size: min(21px, 6.6cqi); }
+.azra .pt-entrega .tp-clips { font-size: min(22px, 4.8cqi); }
+.azra .pt-entrega .tp-referencia { font-size: min(21px, 4.5cqi); }
+.azra .pt-entrega .tp-evento { font-size: min(22px, 5.4cqi); }
+
+/* ── «Fotos» hechas con CSS: capas de cielo, montañas, agua y siluetas ── */
+.azra .tp .tp-foto { position: absolute; inset: 0; display: block; overflow: hidden; }
+.azra .tp .tp-foto::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.28)); }
+.azra .tp .tp-capa { position: absolute; display: block; }
+
+/* Lago al atardecer con volcán y pueblo colonial */
+.azra .tp .tp-foto-lago { background: linear-gradient(180deg, #f6b38a 0%, #f2917f 30%, #c97a92 52%, #8b6a9a 64%); }
+.azra .tp-foto-lago .tp-capa-1 { left: 62%; top: 24%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff3c4 0 42%, #ffd58a 58%, transparent 71%); }
+.azra .tp-foto-lago .tp-capa-2 { left: -5%; right: -5%; bottom: 36%; height: 24%; background: #8a6f9e; clip-path: polygon(0 100%, 0 55%, 12% 40%, 24% 52%, 38% 22%, 50% 38%, 62% 30%, 78% 50%, 90% 36%, 100% 48%, 100% 100%); }
+.azra .tp-foto-lago .tp-capa-3 { left: 26%; width: 62%; bottom: 36%; height: 34%; background: linear-gradient(#5f4d80, #463a66); clip-path: polygon(0 100%, 40% 12%, 47% 5%, 53% 5%, 60% 12%, 100% 100%); }
+.azra .tp-foto-lago .tp-capa-4 { left: 0; right: 0; bottom: 35.5%; height: 12%; background: #2d2540; clip-path: polygon(0 100%, 0 60%, 6% 60%, 6% 40%, 12% 40%, 12% 65%, 20% 65%, 20% 30%, 22% 8%, 24% 30%, 24% 50%, 30% 50%, 30% 70%, 40% 70%, 40% 45%, 48% 45%, 48% 65%, 58% 65%, 58% 20%, 60% 0, 62% 20%, 62% 55%, 70% 55%, 70% 70%, 82% 70%, 82% 50%, 90% 50%, 90% 72%, 100% 72%, 100% 100%); }
+.azra .tp-foto-lago .tp-capa-5 { left: 0; right: 0; bottom: 0; height: 36%; background: radial-gradient(ellipse 9% 70% at 73% 0, rgba(255, 214, 150, 0.6), transparent), repeating-linear-gradient(180deg, transparent 0 7%, rgba(255, 220, 190, 0.16) 7% 8.5%), linear-gradient(180deg, #8b7aa8 0%, #4f6f98 40%, #23395a 100%); }
+
+/* Calle colonial de colores */
+.azra .tp .tp-foto-calle { background: linear-gradient(180deg, #8fc9ea 0, #cfe8f3 34%, #8c7566 34%, #6b574b 100%); }
+.azra .tp-foto-calle .tp-capa-1 { left: 0; top: 16%; bottom: 20%; width: 50%; background: repeating-linear-gradient(90deg, transparent 0 8%, rgba(70, 35, 25, 0.35) 8% 12%, transparent 12% 33%), linear-gradient(90deg, #e8a33d 0 33%, #d9586b 33% 66%, #3fa7a0 66%); clip-path: polygon(0 0, 100% 38%, 100% 78%, 0 100%); }
+.azra .tp-foto-calle .tp-capa-2 { right: 0; top: 16%; bottom: 20%; width: 50%; background: repeating-linear-gradient(90deg, transparent 0 21%, rgba(70, 35, 25, 0.35) 21% 25%, transparent 25% 33%), linear-gradient(90deg, #c8628f 0 34%, #f0c64a 34% 67%, #6aa5d8 67%); clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 78%); }
+.azra .tp-foto-calle .tp-capa-3 { left: 0; right: 0; bottom: 0; height: 32%; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2%, transparent 2% 7%), repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 4%, transparent 4% 14%), #8a7465; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+.azra .tp-foto-calle .tp-capa-4 { left: 8%; right: 8%; top: 10%; height: 3.5%; border-radius: 0 0 40% 40%; background: repeating-linear-gradient(90deg, #e4405f 0 7%, #f7c948 7% 14%, #4caf8f 14% 21%, #5b8def 21% 28%); }
+.azra .tp-foto-calle .tp-capa-5 { left: 44%; width: 12%; top: 34%; height: 18%; background: #f4ead2; clip-path: polygon(0 100%, 0 40%, 50% 0, 100% 40%, 100% 100%); }
+
+/* Muelle al atardecer */
+.azra .tp .tp-foto-muelle { background: linear-gradient(180deg, #2c2a5a 0%, #9c4a7a 32%, #f08a5d 52%, #f7c57a 60%, #3c5a86 60%, #1d2f50 100%); }
+.azra .tp-foto-muelle .tp-capa-1 { left: 37%; width: 28%; bottom: 40%; height: 14%; border-radius: 999px 999px 0 0; background: #ffd27a; box-shadow: 0 0 2.4em 0.6em rgba(255, 190, 110, 0.55); }
+.azra .tp-foto-muelle .tp-capa-2 { left: 40%; width: 22%; top: 60%; bottom: 0; background: repeating-linear-gradient(180deg, rgba(255, 210, 122, 0.65) 0 3%, transparent 3% 7%); clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%); }
+.azra .tp-foto-muelle .tp-capa-3 { left: -4%; width: 52%; bottom: 0; height: 30%; background: #1a1426; clip-path: polygon(78% 0, 86% 0, 62% 100%, 0 100%, 0 82%); }
+.azra .tp-foto-muelle .tp-capa-4 { right: 0; width: 34%; bottom: 40%; height: 8%; background: #3a2346; clip-path: polygon(0 100%, 30% 30%, 60% 10%, 100% 0, 100% 100%); }
+.azra .tp-foto-muelle .tp-capa-5 { left: 18%; top: 18%; width: 10%; height: 3%; border-top: 0.18em solid #1a1426; border-radius: 50% 50% 0 0; }
+
+/* Volcán de día */
+.azra .tp .tp-foto-volcan { background: linear-gradient(180deg, #8cc6ea 0%, #d8edf5 55%); }
+.azra .tp-foto-volcan .tp-capa-1 { left: 10%; top: 14%; width: 26%; height: 11%; border-radius: 999px; background: rgba(255, 255, 255, 0.9); box-shadow: 4em 1em 0 -0.4em rgba(255, 255, 255, 0.75); }
+.azra .tp-foto-volcan .tp-capa-2 { left: 16%; width: 68%; bottom: 26%; height: 56%; background: linear-gradient(180deg, #7b8676, #556f53 70%); clip-path: polygon(0 100%, 40% 8%, 46% 0, 54% 0, 60% 8%, 100% 100%); }
+.azra .tp-foto-volcan .tp-capa-3 { left: 46%; top: 12%; width: 9%; height: 12%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.85), transparent 70%); }
+.azra .tp-foto-volcan .tp-capa-4 { left: 0; right: 0; bottom: 0; height: 36%; background: linear-gradient(180deg, #4f8a4a, #2f5f35); clip-path: polygon(0 30%, 18% 10%, 34% 26%, 52% 4%, 70% 22%, 86% 8%, 100% 20%, 100% 100%, 0 100%); }
+.azra .tp-foto-volcan .tp-capa-5 { left: 0; right: 0; bottom: 0; height: 14%; background: linear-gradient(180deg, #5d9ac0, #3c6f94); }
+
+/* ── Posts para redes: post de Instagram 4:5 terminado ── */
+.azra .tp-post { width: 13em; border-radius: 1em; padding-bottom: 0.7em; background: var(--ep-tarjeta, #fff); border: 1px solid var(--ep-borde, #e7e7ec); box-shadow: 0 0.6em 1.6em -0.8em rgba(0, 0, 0, 0.35); overflow: hidden; }
+.azra .tp .tp-ig-cabecera { display: flex; align-items: center; gap: 0.5em; padding: 0.55em 0.7em; }
+.azra .tp .tp-avatar { display: grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: linear-gradient(135deg, #f58e5f, #d6457b 60%, #7a5af5); box-shadow: 0 0 0 0.12em var(--ep-tarjeta, #fff), 0 0 0 0.24em #e0457b; color: #fff; font-weight: 700; font-size: 1em; }
+.azra .tp .tp-cuenta { display: flex; flex-direction: column; font-weight: 650; font-size: 0.95em; color: var(--ep-texto, #0f0f14); }
+.azra .tp .tp-lugar { font-weight: 400; font-size: 0.82em; color: var(--ep-suave, #6b6b78); }
+.azra .tp .tp-mas { margin-left: auto; color: var(--ep-suave, #6b6b78); font-weight: 700; }
+.azra .tp .tp-ig-foto { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; color: #fff; }
+.azra .tp .tp-sombra { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 10, 30, 0.55) 0%, transparent 38%, transparent 62%, rgba(20, 10, 30, 0.5) 100%); }
+.azra .tp .tp-marca { position: absolute; top: 0.8em; right: 0.8em; padding: 0.25em 0.55em; border-radius: 0.4em; background: rgba(255, 255, 255, 0.92); color: #3b2a4f; font-weight: 800; font-size: 0.78em; letter-spacing: -0.01em; }
+.azra .tp .tp-marca > span { color: #e0457b; }
+.azra .tp .tp-titular { position: absolute; top: 1em; left: 1em; right: 1em; display: flex; flex-direction: column; text-shadow: 0 0.1em 0.5em rgba(0, 0, 0, 0.35); }
+.azra .tp .tp-antetitulo { margin-top: 1.6em; font-size: 0.8em; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.azra .tp .tp-titulo { font-size: 2.15em; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+.azra .tp .tp-subtitulo { margin-top: 0.35em; font-size: 0.88em; opacity: 0.95; }
+.azra .tp .tp-cta { position: absolute; left: 1em; bottom: 1em; padding: 0.5em 0.95em; border-radius: 999px; background: #fff; color: #2b2236; font-weight: 750; font-size: 0.9em; box-shadow: 0 0.3em 0.9em rgba(0, 0, 0, 0.25); }
+.azra .tp .tp-ig-acciones { display: flex; gap: 0.7em; padding: 0.6em 0.75em 0.3em; color: var(--ep-texto, #0f0f14); }
+.azra .tp .tp-guardar { margin-left: auto; }
+.azra .tp .tp-like { transform-origin: center; }
+.azra .tp .tp-ig-likes { padding: 0 0.85em; font-weight: 700; font-size: 0.9em; color: var(--ep-texto, #0f0f14); }
+.azra .tp .tp-ig-texto { padding: 0.2em 0.85em 0; font-size: 0.86em; color: var(--ep-texto-2, #34343f); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.azra .tp .tp-negrita { font-weight: 700; color: var(--ep-texto, #0f0f14); }
+
+/* ── Videos y clips: tres clips 9:16 editados y la línea de tiempo del original ── */
+.azra .tp-clips { width: 20em; gap: 0.8em; }
+.azra .tp .tp-clips-fila { display: flex; gap: 0.7em; }
+.azra .tp .tp-clip { position: relative; display: block; width: 6.2em; aspect-ratio: 9 / 16; border-radius: 0.6em; overflow: hidden; box-shadow: 0 0.5em 1.2em -0.6em rgba(0, 0, 0, 0.5); color: #fff; }
+.azra .tp .tp-clip-dur { position: absolute; top: 0.45em; right: 0.45em; padding: 0.12em 0.4em; border-radius: 0.35em; background: rgba(0, 0, 0, 0.6); font-size: 0.72em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.azra .tp .tp-clip-sub { position: absolute; left: 0.4em; right: 0.4em; bottom: 28%; text-align: center; font-size: 0.95em; font-weight: 900; line-height: 1.1; text-transform: uppercase; letter-spacing: -0.01em; text-shadow: 0 0.08em 0 #000, 0 0 0.35em rgba(0, 0, 0, 0.7); -webkit-text-stroke: 0.04em #000; }
+.azra .tp .tp-clip-resalta { padding: 0 0.15em; border-radius: 0.15em; background: #f6c453; color: #1b1b1b; text-shadow: none; -webkit-text-stroke: 0; }
+.azra .tp .tp-progreso { position: absolute; left: 0.45em; right: 0.45em; bottom: 0.5em; height: 0.22em; border-radius: 999px; background: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.azra .tp .tp-progreso > span { display: block; height: 100%; width: var(--p); border-radius: inherit; background: #fff; }
+.azra .tp .tp-linea { position: relative; display: block; height: 2.4em; border-radius: 0.45em; background: #10232b; overflow: hidden; }
+.azra .tp .tp-linea-ondas { position: absolute; inset: 0.35em 0.4em; display: flex; align-items: center; gap: 0.12em; }
+.azra .tp .tp-linea-ondas > span { flex: 1; border-radius: 1px; background: #2f5866; }
+.azra .tp .tp-tramo { position: absolute; top: 0.18em; bottom: 0.18em; display: flex; align-items: flex-start; padding: 0.1em 0.25em; box-sizing: border-box; border: 0.12em solid #f6c453; border-radius: 0.3em; background: rgba(246, 196, 83, 0.28); color: #f6c453; font-size: 0.62em; font-weight: 800; }
+.azra .tp .tp-cabezal { position: absolute; top: 0; bottom: 0; left: 2%; width: 0.14em; background: #fff; opacity: 0; }
+
+/* ── Referencias de videos: video analizado, curva de retención y receta ── */
+.azra .tp-referencia { flex-direction: row; align-items: flex-start; gap: 0.8em; width: 21.4em; }
+.azra .tp .tp-ref-izq { display: flex; flex-direction: column; gap: 0.4em; width: 13.2em; }
+.azra .tp .tp-ref-video { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: 0.6em; overflow: hidden; color: #fff; box-shadow: 0 0.5em 1.2em -0.6em rgba(0, 0, 0, 0.5); }
+.azra .tp .tp-ref-play { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 2.2em; height: 1.55em; border-radius: 0.45em; background: rgba(20, 16, 30, 0.75); transform: translate(-50%, -60%); }
+.azra .tp .tp-ref-play .tp-icono { width: 0.9em; height: 0.9em; fill: currentColor; }
+.azra .tp .tp-ref-titulo { position: absolute; left: 0.5em; right: 3em; bottom: 0.45em; font-size: 0.82em; font-weight: 750; text-shadow: 0 0.1em 0.4em rgba(0, 0, 0, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.azra .tp .tp-ref-dur { position: absolute; right: 0.45em; bottom: 0.45em; padding: 0.1em 0.35em; border-radius: 0.3em; background: rgba(0, 0, 0, 0.7); font-size: 0.7em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.azra .tp .tp-ref-meta { font-size: 0.72em; font-weight: 600; color: inherit; opacity: 0.85; }
+.azra .tp .tp-ref-curva { display: flex; flex-direction: column; gap: 0.3em; padding: 0.45em; border-radius: 0.55em; background: var(--ep-tarjeta, #fff); border: 1px solid var(--ep-borde, #e7e7ec); }
+.azra .tp .tp-ref-svg { display: block; width: 100%; aspect-ratio: 100 / 40; height: auto; border-radius: 0.3em; overflow: hidden; }
+.azra .tp .tp-area { fill: rgba(124, 92, 230, 0.14); stroke: none; }
+.azra .tp .tp-curva { fill: none; stroke: #6d4fd8; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.azra .tp .tp-ref-leyenda { display: flex; justify-content: space-between; gap: 0.3em; font-size: 0.62em; font-weight: 650; color: var(--ep-texto-2, #34343f); }
+.azra .tp .tp-ref-leyenda > span { display: inline-flex; align-items: center; gap: 0.25em; }
+.azra .tp .tp-punto { width: 0.75em; height: 0.75em; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.azra .tp .tp-ref-receta { display: flex; flex-direction: column; gap: 0.5em; width: 7.4em; padding: 0.65em 0.6em; border-radius: 0.6em; background: var(--ep-tarjeta, #fff); border: 1px solid var(--ep-borde, #e7e7ec); box-shadow: 0 0.5em 1.2em -0.8em rgba(0, 0, 0, 0.35); }
+.azra .tp .tp-ref-receta-titulo { font-size: 0.68em; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #6d4fd8; }
+.azra .tp .tp-ref-paso { display: flex; align-items: flex-start; gap: 0.4em; font-size: 0.78em; font-weight: 600; line-height: 1.2; color: var(--ep-texto, #0f0f14); }
+.azra .tp .tp-ref-num { display: grid; place-items: center; flex-shrink: 0; width: 1.35em; height: 1.35em; border-radius: 50%; background: #eee6fc; color: #513c79; font-size: 0.85em; font-weight: 800; }
+
+/* ── Eventos: tarjeta verificada con otras dos apiladas detrás ── */
+.azra .tp-evento { width: 17em; padding-top: 1.6em; }
+.azra .tp .tp-ev-fondo,
+.azra .tp .tp-ev-tarjeta { display: flex; gap: 0.75em; padding: 0.75em; border-radius: 0.8em; background: var(--ep-tarjeta, #fff); border: 1px solid var(--ep-borde, #e7e7ec); box-sizing: border-box; }
+.azra .tp .tp-ev-fondo { position: absolute; left: 1.2em; right: 1.2em; top: 0; height: 5em; opacity: 0.75; transition: transform 0.35s ease; }
+.azra .tp .tp-ev-fondo-1 { top: 0.8em; left: 0.6em; right: 0.6em; opacity: 0.9; }
+.azra .tp .tp-ev-fondo .tp-ev-fecha { transform: scale(0.8); transform-origin: top left; }
+.azra .tp .tp-ev-lineas { flex: 1; margin-top: 0.3em; height: 1.6em; background: linear-gradient(var(--ep-borde-control, #d6d6de) 0 0) 0 0 / 70% 0.45em no-repeat, linear-gradient(var(--ep-borde, #e7e7ec) 0 0) 0 100% / 45% 0.45em no-repeat; }
+.azra .tp .tp-ev-tarjeta { position: relative; box-shadow: 0 0.8em 1.8em -0.9em rgba(0, 0, 0, 0.4); transition: transform 0.35s ease; }
+.azra .tp .tp-ev-fecha { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; width: 3.4em; height: 3.8em; border-radius: 0.6em; background: #fbf1ce; color: #665120; }
+.azra .tp .tp-ev-dia { font-size: 1.7em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.azra .tp .tp-ev-mes { font-size: 0.78em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.azra .tp .tp-ev-info { display: flex; flex-direction: column; gap: 0.22em; min-width: 0; }
+.azra .tp .tp-ev-verificado { align-self: flex-start; padding: 0.15em 0.5em; border-radius: 999px; background: #dcfae6; color: #067647; font-size: 0.68em; font-weight: 750; }
+.azra .tp .tp-ev-nombre { font-size: 1.08em; font-weight: 800; color: var(--ep-texto, #0f0f14); }
+.azra .tp .tp-ev-dato { display: flex; align-items: center; gap: 0.35em; font-size: 0.76em; color: var(--ep-texto-2, #34343f); }
+.azra .tp .tp-ev-dato .tp-icono { width: 1em; height: 1em; color: var(--ep-suave, #6b6b78); }
+.azra .tp .tp-ev-fuente { display: flex; align-items: center; gap: 0.35em; margin-top: 0.2em; padding-top: 0.35em; border-top: 1px dashed var(--ep-borde, #e7e7ec); font-size: 0.68em; color: var(--ep-suave, #6b6b78); }
+.azra .tp .tp-favicon { width: 1.05em; height: 1.05em; border-radius: 0.3em; background: linear-gradient(135deg, #f8b26a, #e0457b 55%, #8b5cf6); }
+
+/* ── Movimiento: al pasar el mouse o enfocar la tarjeta, y siempre en la entrega ── */
+@keyframes tp-latido { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.35); } 50% { transform: scale(0.95); } 70% { transform: scale(1.12); } }
+@keyframes tp-avanza { from { width: 0; } to { width: 100%; } }
+@keyframes tp-recorre { from { left: 2%; opacity: 1; } to { left: 97%; opacity: 1; } }
+@keyframes tp-dibuja { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tp-relleno { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tp-sello { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes tp-aparece { from { opacity: 0; transform: translateY(0.6em) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-like,
+.azra .tp-grande .tp-like { color: #ed4956; fill: #ed4956; animation: tp-latido 1.2s ease-in-out infinite; }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-progreso > span,
+.azra .tp-grande .tp-progreso > span { animation: tp-avanza var(--d) linear infinite; animation-delay: calc(var(--n) * 0.15s); }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-cabezal,
+.azra .tp-grande .tp-cabezal { animation: tp-recorre 3s linear infinite; }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-curva,
+.azra .tp-grande .tp-curva { animation: tp-dibuja 1.6s ease-out both; }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-area,
+.azra .tp-grande .tp-area { animation: tp-relleno 1.6s ease-out both; }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-ev-fondo-2 { transform: translate(-0.5em, -0.6em) rotate(-3deg); }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-ev-fondo-1 { transform: translate(0.4em, -0.35em) rotate(2deg); }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-ev-tarjeta { transform: translateY(0.25em); }
+.azra .eg-receta:is(:hover, :focus-visible) .tp .tp-ev-verificado,
+.azra .tp-grande .tp-ev-verificado { animation: tp-sello 0.6s ease-out 0.15s both; }
+
+/* Paso final de la animación del diálogo */
+.azra .pt-entrega { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; flex-grow: 1; width: 100%; box-sizing: border-box; padding: 16px; container-type: inline-size; animation: tp-aparece 0.5s ease-out both; }
+.azra .pt-navegador .pt-entrega { background: #fbf1ce; }
+
+/* Miniatura en la tarjeta: ocupa todo el ancho y recorta lo que sobre */
+.azra .template-animation-cover { align-self: stretch; position: relative; height: 220px; min-height: 0; padding: 12px; overflow: hidden; container-type: inline-size; box-sizing: border-box; letter-spacing: 0; }
+
+/* Modo oscuro: fondos de tarjeta en el mismo tono, más profundos */
+.azra[data-global-theme="dark"] .template-animation-cover-post,
+.azra [data-tema="oscuro"] .template-animation-cover-post { background: #3a2230; }
+.azra[data-global-theme="dark"] .template-animation-cover-clips,
+.azra [data-tema="oscuro"] .template-animation-cover-clips { background: #14303c; }
+.azra[data-global-theme="dark"] .template-animation-cover-virales,
+.azra [data-tema="oscuro"] .template-animation-cover-virales { background: #2a2143; color: #e7defc; }
+.azra[data-global-theme="dark"] .template-animation-cover-eventos,
+.azra [data-tema="oscuro"] .template-animation-cover-eventos { background: #3a3117; }
+.azra[data-global-theme="dark"] .tp .tp-ev-fecha,
+.azra [data-tema="oscuro"] .tp .tp-ev-fecha { background: #4a3d16; color: #fbe3a0; }
+.azra[data-global-theme="dark"] .tp .tp-ev-verificado,
+.azra [data-tema="oscuro"] .tp .tp-ev-verificado { background: rgba(18, 183, 106, 0.18); color: #47cd89; }
+.azra[data-global-theme="dark"] .tp .tp-ref-num,
+.azra [data-tema="oscuro"] .tp .tp-ref-num { background: #3a2f5c; color: #e7defc; }
+.azra[data-global-theme="dark"] .tp .tp-ref-receta-titulo,
+.azra [data-tema="oscuro"] .tp .tp-ref-receta-titulo,
+.azra[data-global-theme="dark"] .tp .tp-curva,
+.azra [data-tema="oscuro"] .tp .tp-curva { color: #b9a8f6; stroke: #b9a8f6; }
+.azra[data-global-theme="dark"] .pt-navegador .pt-entrega,
+.azra [data-tema="oscuro"] .pt-navegador .pt-entrega { background: #2a2414; }
+
+@media (prefers-reduced-motion: reduce) {
+  .azra .tp,
+  .azra .tp *,
+  .azra .pt-entrega { animation: none !important; transition: none !important; }
+  .azra .tp .tp-ev-fondo, .azra .tp .tp-ev-tarjeta { transform: none !important; }
+}
+.azra .pt-oscuro .tp .tp-ref-meta { color: #cde6ee; }

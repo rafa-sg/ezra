@@ -18,6 +18,8 @@ export const seccionesEquipo = [
   "calendario",
   "conexiones",
   "consumo",
+  "radar",
+  "laboratorio",
 ] as const;
 export type SeccionEquipo = (typeof seccionesEquipo)[number];
 export type EstadoMiembro = "invitado" | "activo" | "retirado";

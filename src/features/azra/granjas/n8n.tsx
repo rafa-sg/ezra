@@ -1,6 +1,7 @@
 "use client";
+import { LogoConexion } from "../produccion/logo-conexion";
 import { useEffect, useState } from "react";
-import { Plug, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { pedir } from "./cliente";
 type Estado = {
   estado: string;
@@ -50,7 +51,7 @@ export function ConexionN8n({
   return (
     <article className="ep-conexion eg-conexion">
       <div className="ep-conexion-icono">
-        <Plug size={22} />
+        <LogoConexion id="n8n" />
       </div>
       <div className="eg-conexion-cuerpo">
         <h3>{g("n8nTitulo")}</h3>
@@ -79,6 +80,7 @@ export function ConexionN8n({
           </p>
         )}
         <p className="ep-nota">{g("n8nPrivado")}</p>
+        <div className="ep-acciones">
         <a className="ep-boton" href="/api/granjas/n8n/flujo" download>
           {g("n8nDescargar")}
         </a>
@@ -91,6 +93,7 @@ export function ConexionN8n({
           <RefreshCw size={15} />
           {g(ocupado ? "n8nProbando" : "n8nProbar")}
         </button>
+        </div>
       </div>
     </article>
   );

@@ -552,6 +552,103 @@ const migraciones: string[] = [
   `
   alter table eventos add column spotmi_evento_id text;
   `,
+  // 19 · Radar Viral, Perfiles Multired y Laboratorio de Prompts Evolutivo
+  `
+  create table radar_nichos (
+    id text primary key,
+    nombre text not null,
+    palabras_clave text not null default '[]',
+    idioma text not null default 'es',
+    region text not null default 'SV',
+    ventana_dias integer not null default 7,
+    activo integer not null default 1,
+    creado text not null,
+    actualizado text not null
+  );
+  create table radar_perfiles (
+    id text primary key,
+    nicho_id text references radar_nichos(id) on delete set null,
+    plataforma text not null check (plataforma in ('youtube', 'tiktok', 'instagram', 'facebook')),
+    handle text not null,
+    nombre text not null default '',
+    canal_id text,
+    promedio_vistas real not null default 0,
+    mediana_vistas real not null default 0,
+    prioridad integer not null default 1,
+    activo integer not null default 1,
+    notas text not null default '',
+    ultimo_rastreo text,
+    creado text not null,
+    actualizado text not null,
+    unique (plataforma, handle)
+  );
+  create index radar_perfiles_nicho on radar_perfiles (nicho_id, activo);
+  create table radar_videos (
+    id text primary key,
+    nicho_id text references radar_nichos(id) on delete set null,
+    perfil_id text references radar_perfiles(id) on delete set null,
+    plataforma text not null check (plataforma in ('youtube', 'tiktok', 'instagram', 'facebook')),
+    externo_id text not null,
+    url text not null,
+    autor text not null default '',
+    titulo text not null default '',
+    miniatura text not null default '',
+    duracion real,
+    publicado text not null,
+    vistas integer not null default 0,
+    likes integer not null default 0,
+    comentarios integer not null default 0,
+    vistas_hora real not null default 0,
+    vistas_dia real not null default 0,
+    score_emergente real not null default 0,
+    ratio_despegue real not null default 1.0,
+    clasificacion text not null check (clasificacion in ('viral', 'emergente', 'normal')),
+    origen_captura text not null check (origen_captura in ('api_youtube', 'instagram_discovery', 'importacion_manual', 'n8n_webhook', 'otro')),
+    expira text,
+    creado text not null,
+    actualizado text not null,
+    unique (plataforma, externo_id)
+  );
+  create index radar_videos_nicho on radar_videos (nicho_id, clasificacion, creado desc);
+  create index radar_videos_score on radar_videos (score_emergente desc);
+  create index radar_videos_expira on radar_videos (expira);
+  create table prompt_familias (
+    id text primary key,
+    nicho_id text references radar_nichos(id) on delete set null,
+    nombre text not null,
+    tipo text not null check (tipo in ('guion', 'escenas_imagen', 'gancho_copy', 'video')),
+    descripcion text not null default '',
+    version_vigente integer not null default 1,
+    creado text not null,
+    actualizado text not null
+  );
+  create table prompt_versiones (
+    id text primary key,
+    familia_id text not null references prompt_familias(id) on delete cascade,
+    version integer not null,
+    texto_prompt text not null,
+    cambios text not null default '',
+    hipotesis text not null default '',
+    modelo_origen text not null check (modelo_origen in ('claude', 'astra', 'gemini', 'manual')),
+    patrones_detectados text not null default '{}',
+    creado text not null,
+    unique (familia_id, version)
+  );
+  create table prompt_experimentos (
+    id text primary key,
+    version_id text not null references prompt_versiones(id) on delete cascade,
+    video_url text not null default '',
+    medio_id text references medios(id),
+    calificacion text not null check (calificacion in ('funciono', 'regular', 'no_funciono', 'pendiente')),
+    vistas integer,
+    retencion_porcentaje real,
+    likes integer,
+    comentarios integer,
+    aprendizajes text not null default '',
+    creado text not null,
+    actualizado text not null
+  );
+  `,
 ];
 
 export const versionEsquema = migraciones.length;

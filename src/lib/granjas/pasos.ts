@@ -1,7 +1,9 @@
+import { z } from "zod";
 import { WorkflowError } from "../workflow";
 import { canales as todosLosCanales, instruccionAgente, type Encargo } from "../produccion/modelo";
 import type { EntregaIA } from "../produccion/proveedores";
 import type { ContextoGemini } from "../ia/gemini";
+import { leerAjuste } from "./ajustes";
 import { esCazadorEventos, imagenPaso, promptEspecial, verificarPaso, type DepsEspecialistas, type ResultadoLocal } from "./pasos-eventos";
 import { ERRORES_PASAJEROS, ErrorGemini } from "../ia/errores";
 import { leerMaterialFuentes, type MaterialFuente } from "./fuentes";
@@ -16,6 +18,8 @@ import { busquedaActiva, type Nodo } from "./modelo";
 import { esGranjaClips, momentosPaso, problemasMaterial, referenciasPaso, type AnalizarVideo } from "./clips";
 import { clipsDeEjecucion, renderClipsPaso, type RenderizarClip } from "./clips-almacen";
 import { renderizarClip } from "./clips-render";
+import { analisisRadarPaso, esGranjaRadar, radarPaso } from "./pasos-radar";
+import { disenarPostMedida, esGranjaPostMedida, redactarPostMedida } from "./post-medida";
 
 export type Dependencias = {
   generar: (encargo: Encargo, prompt: string, contexto: ContextoGemini, opciones?: { maxTokens?: number; busqueda?: boolean }) => Promise<EntregaIA>;
@@ -30,6 +34,9 @@ export type Dependencias = {
   renderizarClip?: RenderizarClip;
 };
 export const LIMITE_IA_MENSUAL = 30;
+export function obtenerLimiteIAMensual(): number {
+  return leerAjuste("limite_ia_mensual", z.number().int().min(10).max(1000), LIMITE_IA_MENSUAL);
+}
 
 export function mesEnElSalvador(fecha: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/El_Salvador", year: "numeric", month: "2-digit" }).format(new Date(fecha));
@@ -39,7 +46,7 @@ export function usosGranjasDelMes(ahora = ahoraIso()) {
   return (base().prepare("select fecha from usos_ia where proveedor <> 'gemini'").all() as { fecha: string }[]).filter((u) => mesEnElSalvador(u.fecha) === mes).length;
 }
 /**
- * El límite de 30 intentos es uno solo entre el estudio de encargos y las granjas,
+ * El límite de intentos es uno solo entre el estudio de encargos y las granjas,
  * y vale para Astra y Claude, que no informan tokens. Gemini se controla con el
  * presupuesto de tokens (Consumo), que se comprueba en cada llamada.
  */
@@ -49,9 +56,10 @@ export async function reservarIntentoWeb(referencia: string, proveedor: string, 
 }
 function reservarIA(pasoId: string, proveedor: string, legado: number) {
   if (proveedor === "gemini") return;
+  const limite = obtenerLimiteIAMensual();
   transaccion((db) => {
-    if (legado + usosGranjasDelMes() >= LIMITE_IA_MENSUAL)
-      throw new WorkflowError(`Se alcanzó el límite de ${LIMITE_IA_MENSUAL} intentos mensuales de IA del estudio.`, 429);
+    if (legado + usosGranjasDelMes() >= limite)
+      throw new WorkflowError(`Se alcanzó el límite de ${limite} intentos mensuales de IA del estudio.`, 429);
     db.prepare("insert into usos_ia (id, fecha, paso_id, proveedor) values (?, ?, ?, ?)").run(crypto.randomUUID(), ahoraIso(), pasoId, proveedor);
   });
 }
@@ -314,9 +322,19 @@ export async function ejecutarPaso(pasoId: string, deps: Dependencias): Promise<
     if (nodo.proveedor === "local") {
       if (nodo.agente === "verificador") return await especialista(() => verificarPaso(ejecucion, entradas, deps.especialistas ?? {}));
       if (nodo.agente === "redactor_ig") return await especialista(() => redactarPaso(ejecucion, null));
+      if (nodo.agente === "disenador_post" && esGranjaPostMedida(ejecucion)) return await especialista(() => disenarPostMedida(entradas));
       if (nodo.agente === "disenador_post") return await especialista(() => disenarPaso(ejecucion, entradas));
       if (nodo.agente === "imagen_evento") return await especialista(() => imagenPaso(ejecucion, entradas, deps.especialistas ?? {}));
       if (nodo.agente === "virales" && esGranjaClips(ejecucion)) return await especialista(() => referenciasPaso(ejecucion, nodo));
+      if (nodo.agente === "virales" && esGranjaRadar(ejecucion)) return await especialista(() => radarPaso());
+      if (nodo.agente === "guion" && esGranjaRadar(ejecucion)) return await especialista(() => analisisRadarPaso(ejecucion, nodo));
+      // Versiones propias: el texto lo escribiste en el Laboratorio y viaja en las instrucciones del paso.
+      if (nodo.agente === "descripcion" && esGranjaRadar(ejecucion))
+        return await especialista(async () =>
+          nodo.instrucciones.trim()
+            ? { artefactos: [{ tipo: "texto" as const, contenido: nodo.instrucciones.trim() }], detalle: "Texto preparado en el Laboratorio." }
+            : { artefactos: [], detalle: "Escribe el texto de la publicación en el Laboratorio.", bloqueado: true },
+        );
       cerrar(pasoId, { estado: "bloqueado", detalle: "Este especialista no trabaja sin IA. Elige Gemini, Astra, Claude o trabajo manual." });
       return "hecho";
     }
@@ -332,6 +350,22 @@ export async function ejecutarPaso(pasoId: string, deps: Dependencias): Promise<
         return "hecho";
       }
       return await especialista(() => momentosPaso(ejecucion, nodo, pasoId, entradas, deps.analizarVideo));
+    }
+    // Post a medida: la IA escribe titular, texto y hashtags (JSON) desde el brief del paso; el diseñador lo dibuja.
+    if (nodo.agente === "descripcion" && esGranjaPostMedida(ejecucion) && nodo.proveedor !== "manual") {
+      const legado = await deps.usosLegado();
+      return await especialista(() =>
+        redactarPostMedida(nodo.instrucciones, entradas, ejecucion.instantanea.canales, async (prompt) => {
+          reservarIA(pasoId, nodo.proveedor, legado);
+          const r = await deps.generar(
+            encargoParaAdaptador(nodo, ejecucion),
+            prompt,
+            { origen: "granja", paso: nodo.titulo, granjaId: ejecucion.granjaId, ejecucionId: ejecucion.id, pasoId },
+            { maxTokens: 2500 },
+          );
+          return r.texto;
+        }),
+      );
     }
     // Redactor de Instagram con IA: un texto por evento aprobado, cada llamada con su registro de consumo.
     if (nodo.agente === "redactor_ig" && esGranjaInstagram(ejecucion) && nodo.proveedor !== "manual") {

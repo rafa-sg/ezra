@@ -85,7 +85,7 @@
 
 /* ── Pantalla del trabajador ── */
 .azra .pt-pantalla { border-radius: 18px; overflow: hidden; border: 1px solid var(--ep-borde); }
-.azra .pt-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; background: var(--ep-tarjeta); border-bottom: 1px solid var(--ep-borde); }
+.azra .pt-window-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 12px 18px; background: var(--ep-tarjeta); border-bottom: 1px solid var(--ep-borde); }
 .azra .pt-previa { margin-left: auto; font-size: 12px; color: var(--ep-suave); }
 .azra .pt-cuerpo { display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; min-height: 620px; }
 .azra .pt-etapas { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 10px 16px; list-style: none; }
@@ -202,3 +202,98 @@
 @media (prefers-reduced-motion: reduce) {
   .azra .of-halo, .azra .of-trabaja, .azra .of-progreso span, .azra .pt-cabezal { animation: none; }
 }
+
+/* Gestión de salas: retirada reversible y creación vacía. */
+.azra .of-boton:disabled { opacity:.5; cursor:default; }
+.azra .of-oficina-barra { flex-wrap:wrap; }
+.azra .of-oficina-barra p { flex:1 1 300px; }
+.azra .of-sala-cabecera { flex-wrap:wrap; }
+.azra .of-sala-cabecera>div { min-width:160px; overflow-wrap:anywhere; }
+.azra .of-removed { padding:18px; border:1px solid var(--ep-borde); border-radius:14px; margin-top:20px; }
+.azra .of-removed summary { cursor:pointer; font-weight:600; }
+.azra .of-removed p { color:var(--ep-suave); font-size:13px; }
+.azra .of-removed-row { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:12px 0; border-top:1px solid var(--ep-borde); }
+.azra .of-removed-row span { min-width:0; overflow-wrap:anywhere; }
+.azra .of-removed-row small { display:block; color:var(--ep-suave); }
+.azra .of-management-dialog { width:min(560px,calc(100vw - 32px)); max-height:85vh; overflow:auto; box-sizing:border-box; padding:28px; background:var(--ep-tarjeta); color:var(--ep-texto); border:1px solid var(--ep-borde); border-radius:18px; }
+.azra .of-management-dialog h2 { margin-top:8px; padding-right:28px; font-size:22px; }
+.azra .of-management-dialog p { font-size:14px; line-height:1.6; }
+.azra .of-management-dialog ul { max-height:180px; overflow:auto; }
+.azra .of-management-dialog label { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+.azra .of-management-dialog input,.azra .of-management-dialog textarea,.azra .of-management-dialog select { width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--ep-borde); border-radius:8px; background:var(--ep-tarjeta); color:var(--ep-texto); font:inherit; }
+.azra .of-management-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+.azra .of-empty-room { margin:24px; padding:18px; border-radius:12px; background:var(--ep-tarjeta); color:var(--ep-texto); font-size:14px; }
+
+.of-mejorar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.25rem 0 0.75rem;
+}
+
+.of-mejorar small {
+  flex-basis: 100%;
+  color: var(--ep-suave, #6b6b78);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+/* Cabecera de una sola fila: identidad a la izquierda, acciones a la derecha. */
+.azra .of-sala-cabecera { flex-wrap:nowrap; padding:12px 18px; gap:12px; align-items:center; }
+.azra .of-sala-cabecera > .of-room-heading { flex:1 1 0; min-width:0; }
+.azra .of-room-heading > p { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.azra .of-room-heading h2 { font-size:17px; }
+.azra .of-room-actions { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+.azra .of-room-actions .of-boton { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; font-size:12px; min-height:34px; }
+.azra .of-room-actions .of-room-delete { padding:8px; }
+.azra .of-goal-details { margin-top:4px; font-size:11px; }
+.azra .of-goal-details p { white-space:normal; line-height:1.5; max-width:100%; }
+.azra .of-sala-post-compact > .of-escena { padding:12px; }
+@media(max-width:650px) { .azra .of-sala-cabecera { flex-wrap:wrap; } .azra .of-sala-cabecera > .of-room-heading { min-width:calc(100% - 40px); } .azra .of-room-actions { margin-left:auto; } }
+
+/* ── Viñeta de cada granja: cabecera redondeada con el color de su clase + gasto de IA ── */
+.azra .of-vineta {
+  margin: 10px 10px 0;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--vineta-borde) 55%, var(--ep-borde));
+  background: color-mix(in srgb, var(--vineta) 28%, var(--ep-tarjeta));
+  box-shadow: 0 1px 0 #0000000a, 0 6px 18px -12px #0000002e;
+}
+.azra .of-vineta > .of-sala-cabecera { padding: 12px 14px 8px 16px; }
+.azra .of-vineta .of-punto { width: 30px; height: 30px; border-radius: 999px; border: 3px solid var(--ep-tarjeta); box-shadow: 0 0 0 1px var(--vineta-borde); }
+.azra .of-vineta .of-boton { border-radius: 999px; }
+.azra .of-vineta .of-room-delete { width: 38px; padding-left: 0; padding-right: 0; justify-content: center; }
+.azra .of-gasto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 14px;
+  padding: 7px 2px 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--vineta-borde) 70%, transparent);
+  font-size: 12px;
+  color: var(--ep-suave);
+}
+.azra .of-gasto-titulo { font-weight: 600; letter-spacing: 0.02em; }
+.azra .of-gasto-total { color: var(--ep-texto); font-size: 13px; margin-right: 4px; }
+.azra .of-gasto-total small, .azra .of-gasto-ia small { font-weight: 400; color: var(--ep-suave); }
+.azra .of-gasto-vacio { font-style: italic; }
+.azra .of-gasto-ia {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--ep-tarjeta);
+  border: 1px solid var(--ep-borde);
+  color: var(--ep-texto-2);
+  line-height: 1.4;
+}
+.azra .of-gasto-ia b { color: var(--ep-texto); font-weight: 600; }
+.azra .of-gasto-ia i { width: 8px; height: 8px; border-radius: 999px; background: var(--gasto-color); }
+.azra .of-gasto-gemini { --gasto-color: #4285f4; }
+.azra .of-gasto-claude { --gasto-color: #d97757; }
+.azra .of-gasto-astra { --gasto-color: #10a37f; }
+.azra .of-gasto-cero { opacity: 0.55; }
+.azra .of-sala-post-compact > .of-escena { padding-top: 10px; }

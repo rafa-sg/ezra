@@ -280,3 +280,36 @@ export function resumenConsumo(ahora: Date = new Date()) {
   };
 }
 export type ResumenConsumo = ReturnType<typeof resumenConsumo>;
+
+/* ── Gasto de IA por granja (Oficina) ── */
+export type GastoIA = { tokens: number; llamadas: number; errores: number };
+export type GastoGranja = { gemini: GastoIA; claude: GastoIA; astra: GastoIA; total: number };
+const gastoVacio = (): GastoGranja => ({
+  gemini: { tokens: 0, llamadas: 0, errores: 0 },
+  claude: { tokens: 0, llamadas: 0, errores: 0 },
+  astra: { tokens: 0, llamadas: 0, errores: 0 },
+  total: 0,
+});
+/** Proveedor de cada fila según su modelo: «Claude · …», «Astra …» o, si no, Gemini (texto o imagen). */
+export const proveedorDeModelo = (modelo: string): keyof Omit<GastoGranja, "total"> =>
+  /^claude/i.test(modelo) ? "claude" : /^astra/i.test(modelo) ? "astra" : "gemini";
+/** Todo lo gastado por cada granja desde siempre: tokens y llamadas por IA (Astra rara vez informa tokens). */
+export function consumoPorGranja(): Record<string, GastoGranja> {
+  const filas = base()
+    .prepare(
+      `select granja_id, modelo, count(*) as llamadas, coalesce(sum(total_tokens), 0) as tokens,
+       sum(case when error <> '' then 1 else 0 end) as errores
+       from consumo_ia where granja_id is not null group by granja_id, modelo`,
+    )
+    .all() as { granja_id: string; modelo: string; llamadas: number; tokens: number; errores: number }[];
+  const salida: Record<string, GastoGranja> = {};
+  for (const f of filas) {
+    const g = (salida[f.granja_id] ??= gastoVacio());
+    const ia = g[proveedorDeModelo(f.modelo)];
+    ia.tokens += Number(f.tokens);
+    ia.llamadas += Number(f.llamadas);
+    ia.errores += Number(f.errores);
+    g.total += Number(f.tokens);
+  }
+  return salida;
+}

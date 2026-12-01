@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { WorkflowError } from "../workflow";
@@ -35,7 +35,7 @@ export const argumentoModeloAstra = () => {
   const modelo = process.env.EZRA_ASTRA_MODELO?.trim();
   return modelo ? ["--model", modelo] : [];
 };
-export function argumentosImagenAstra(salida: string) {
+export function argumentosImagenAstra(salida: string, referencias: string[] = []) {
   return [
     "exec",
     "--ignore-user-config",
@@ -51,6 +51,7 @@ export function argumentosImagenAstra(salida: string) {
     "project_doc_max_bytes=0",
     // image_generation queda encendida (es la única herramienta que se usa).
     ...DESHABILITADAS.flatMap((n) => ["--disable", n]),
+    ...referencias.flatMap((archivo) => ["--image", archivo]),
     "--output-last-message",
     salida,
     "-",
@@ -104,7 +105,7 @@ export async function buscarImagenNueva(carpeta: string, sesion: string | null, 
 
 export async function generarImagenAstra(
   prompt: string,
-  opciones: { binario?: string; ejecutar?: EjecutarCodex; carpetaImagenes?: string; tiempoMs?: number } = {},
+  opciones: { binario?: string; ejecutar?: EjecutarCodex; carpetaImagenes?: string; tiempoMs?: number; referencias?: { bytes: Buffer; mime: string }[]; aspecto?: "4:5" | "9:16" } = {},
 ): Promise<{ bytes: Buffer; mime: string; sesion: string | null }> {
   const { buscarHerramienta, ejecutarProceso } = await import("../produccion/proveedores");
   const binario = opciones.binario || (await buscarHerramienta("codex"));
@@ -114,13 +115,19 @@ export async function generarImagenAstra(
   try {
     const sesionActual = await ejecutar(binario, ["login", "status"], "", carpeta, 10_000, true);
     if (!/ChatGPT/i.test(sesionActual)) throw new WorkflowError("Inicia sesión en Codex con tu cuenta de ChatGPT para usar Astra.", 503);
+    const referencias: string[] = [];
+    for (const [index, reference] of (opciones.referencias ?? []).entries()) {
+      const filename = path.join(carpeta, `reference-${index}.jpg`);
+      await writeFile(filename, reference.bytes, { mode: 0o600 });
+      referencias.push(filename);
+    }
     const desde = Date.now() - 1000;
     let salida = "";
     try {
       salida = await ejecutar(
         binario,
-        argumentosImagenAstra(path.join(carpeta, "respuesta.txt")),
-        `Usa tu herramienta de generación de imágenes para crear exactamente UNA imagen vertical (proporción 4:5) con esta descripción. No escribas archivos ni ejecutes comandos. Cuando termines, responde solo «LISTO».\n\n${prompt}`,
+        argumentosImagenAstra(path.join(carpeta, "respuesta.txt"), referencias),
+        `Usa tu herramienta de generación de imágenes para crear exactamente UNA imagen vertical (proporción ${opciones.aspecto ?? "4:5"}) con esta descripción. ${referencias.length ? "Usa las imágenes adjuntas como referencia visual de identidad en la herramienta de generación; conserva el rostro y los rasgos del personaje. " : ""}No escribas archivos ni ejecutes comandos. Cuando termines, responde solo «LISTO».\n\n${prompt}`,
         carpeta,
         opciones.tiempoMs ?? 240_000,
         true,

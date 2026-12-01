@@ -1,0 +1,89 @@
+/* Demostración de la granja Clips: mismo armazón que la de posts (room-procedure-preview.css), en celeste. */
+.azra .clips-procedure { --cp: #2b8fc7; --cp-suave: #e8f4fb; --cp-borde: #d3e7f3; color: #24323d; background: #fbfdff; border-color: #dce9f2; box-shadow: 0 12px 36px #1f5a7a0d; }
+.azra .clips-procedure .rp-eyebrow { color: #4f7a94; }
+.azra .clips-procedure .rp-eyebrow > span { background: var(--cp); }
+.azra .clips-procedure .rp-pause { border-color: var(--cp-borde); color: #3d5f73; }
+.azra .clips-procedure .rp-stages button { background: #f0f6fa; color: #6d8392; }
+.azra .clips-procedure .rp-stages button[aria-current] { background: var(--cp); color: #fff; box-shadow: 0 3px 10px #2b8fc730; }
+.azra .clips-procedure .rp-overall-progress { background: #e4f0f7; }
+.azra .clips-procedure .rp-overall-progress > i { background: var(--cp); }
+.azra .clips-procedure .rp-studio { border-color: #e3eef5; }
+.azra .clips-procedure .rp-library, .azra .clips-procedure .rp-inspector { border-color: #e3eef5; }
+.azra .clips-procedure .rp-panel-label small { background: var(--cp-suave); }
+.azra .clips-procedure .rp-desk { background-color: #eef5fa; background-image: radial-gradient(#cfe0eb 1px, transparent 1px); }
+.azra .clips-procedure .rp-desk-bar { background: #fbfdffd9; border-color: #dbe8f1; color: #6f8796; }
+.azra .clips-procedure .rp-cursor { color: var(--cp); }
+.azra .clips-procedure .rp-dropzone { border-color: #b8d6e8; color: #6f9ab3; background: #fbfdff90; }
+.azra .clips-procedure .rp-dropzone strong { color: #3f6880; }
+.azra .clips-procedure .rp-import-progress { background: #dcebf4; }
+.azra .clips-procedure .rp-import-progress i { background: var(--cp); }
+.azra .clips-procedure .rp-floating-note { color: #33627d; box-shadow: 0 4px 14px #1f5a7a20; }
+.azra .clips-procedure .rp-footer { color: #8098a7; }
+
+/* Escena del video de ejemplo: set con dos personas. */
+.azra .clips-procedure .cp-escena { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(180deg, #2c3e57 0%, #3d5a78 55%, #2a3446 56%, #1f2735 100%); }
+.azra .clips-procedure .cp-escena i { position: absolute; display: block; }
+.azra .clips-procedure .cp-luz { width: 46%; height: 70%; left: 27%; top: -10%; background: radial-gradient(closest-side, #ffd99a55, transparent); }
+.azra .clips-procedure .cp-persona { bottom: 22%; width: 20%; height: 46%; border-radius: 40% 40% 12% 12%; }
+.azra .clips-procedure .cp-persona::before { content: ""; position: absolute; left: 22%; top: -38%; width: 56%; aspect-ratio: 1; border-radius: 50%; background: inherit; filter: brightness(1.25); }
+.azra .clips-procedure .cp-persona-a { left: 22%; background: #e08a5f; }
+.azra .clips-procedure .cp-persona-b { right: 22%; background: #6fb3a5; }
+.azra .clips-procedure .cp-mesa { left: 12%; right: 12%; bottom: 14%; height: 12%; border-radius: 4px; background: #5b4636; }
+.azra .clips-procedure .cp-escena-vertical { filter: blur(6px) brightness(.75); transform: scale(1.25); }
+
+/* Biblioteca: el video y la lista de clips. */
+.azra .clips-procedure .cp-fuente { display: flex; align-items: center; gap: 8px; padding: 5px; border: 2px solid transparent; border-radius: 10px; background: #f3f8fb; transition: border-color .3s ease; }
+.azra .clips-procedure .cp-fuente-ok { border-color: var(--cp); background: var(--cp-suave); }
+.azra .clips-procedure .cp-fuente-mini { width: 56px; aspect-ratio: 16 / 9; flex-shrink: 0; border-radius: 5px; overflow: hidden; }
+.azra .clips-procedure .cp-fuente b { display: block; font-size: 9px; }
+.azra .clips-procedure .cp-fuente small { display: block; font-size: 8px; color: #7c909d; margin-top: 2px; }
+.azra .clips-procedure .rp-permission { color: #3f7a5b; }
+.azra .clips-procedure .cp-lista-titulo { margin: 12px 0 6px !important; }
+.azra .clips-procedure .cp-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.azra .clips-procedure .cp-lista li { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 8px; background: #f3f8fb; font-size: 8px; animation: rp-appear .35s ease both; }
+.azra .clips-procedure .cp-lista li > span { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 5px; background: var(--cp); color: #fff; font-weight: 700; flex-shrink: 0; }
+.azra .clips-procedure .cp-lista li > div { min-width: 0; flex: 1; }
+.azra .clips-procedure .cp-lista b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; }
+.azra .clips-procedure .cp-lista small { color: #7c909d; }
+.azra .clips-procedure .cp-lista .cp-aprobado { background: #e3f5ea; color: #2f6b49; }
+.azra .clips-procedure .cp-lista .cp-rechazado { background: #fff1e6; color: #9a5a26; }
+.azra .clips-procedure .cp-lista .cp-lista-vacia { background: none; color: #9fb0bb; font-style: italic; }
+
+/* Mesa: monitor 16:9 + línea de tiempo. */
+.azra .clips-procedure .cp-editor { width: min(300px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; animation: rp-appear .4s ease both; }
+.azra .clips-procedure .cp-monitor { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 26px #1e3a5226; }
+.azra .clips-procedure .cp-sello { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 20px; background: #e3f5ea; color: #2f6b49; font-size: 8px; font-weight: 700; animation: rp-appear .4s ease both; }
+.azra .clips-procedure .cp-referencias { display: flex; gap: 6px; width: 100%; }
+.azra .clips-procedure .cp-referencias span { flex: 1; padding: 5px; border-radius: 7px; background: #fff; border: 1px solid #dbe8f1; font-size: 7px; color: #6f8796; text-align: center; animation: rp-appear .4s ease both; }
+.azra .clips-procedure .cp-referencias b { display: block; font-size: 10px; color: #24323d; }
+.azra .clips-procedure .cp-timeline { position: relative; width: 100%; height: 30px; border-radius: 6px; background: #fff; border: 1px solid #dbe8f1; overflow: hidden; }
+.azra .clips-procedure .cp-onda { position: absolute; inset: 6px 4px; background: repeating-linear-gradient(90deg, #9cc4dc 0 2px, transparent 2px 4px); -webkit-mask-image: linear-gradient(180deg, transparent 0 18%, #000 18% 82%, transparent 82%), repeating-linear-gradient(90deg, #000 0 7%, #0006 7% 9%, #000 9% 13%, #0004 13% 16%); mask-image: repeating-linear-gradient(90deg, #000 0 7%, #0006 7% 9%, #000 9% 13%, #0004 13% 16%); opacity: .85; }
+.azra .clips-procedure .cp-segmento { position: absolute; top: 0; bottom: 0; background: #2b8fc733; border-inline: 2px solid var(--cp); animation: rp-appear .35s ease both; }
+.azra .clips-procedure .cp-cabezal { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #e5484d; transition: left .16s linear; }
+.azra .clips-procedure .cp-cabezal::before { content: ""; position: absolute; top: 0; left: -4px; border: 5px solid transparent; border-top-color: #e5484d; }
+.azra .clips-procedure .cp-transcripcion { margin-top: 0; }
+
+/* Horizontal → vertical. */
+.azra .clips-procedure .cp-vertical-wrap { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
+.azra .clips-procedure .cp-horizontal { position: relative; width: 170px; aspect-ratio: 16 / 9; border-radius: 5px; overflow: hidden; box-shadow: 0 8px 20px #1e3a5222; transition: opacity .5s ease, width .5s ease; }
+.azra .clips-procedure .cp-marco { position: absolute; top: 0; bottom: 0; left: 50%; width: 32%; transform: translateX(-50%); border: 2px solid #fff; box-shadow: 0 0 0 200px #0f1c2a80; }
+.azra .clips-procedure .cp-oculto { opacity: 0; width: 0 !important; overflow: hidden; }
+.azra .clips-procedure .cp-vertical { position: relative; width: 112px; aspect-ratio: 9 / 16; border-radius: 8px; overflow: hidden; background: #111; box-shadow: 0 12px 28px #1e3a5233; transition: opacity .5s ease; animation: rp-appear .5s ease both; }
+.azra .clips-procedure .cp-fondo-borroso { position: absolute; inset: 0; }
+.azra .clips-procedure .cp-frente { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); aspect-ratio: 16 / 9; }
+.azra .clips-procedure .cp-gancho { position: absolute; top: 9%; left: 7%; right: 7%; padding: 5px 6px; border-radius: 7px; background: #2b8fc7eb; color: #fff; font-size: 8px; line-height: 1.2; text-align: center; animation: rp-appear .4s ease both; }
+.azra .clips-procedure .cp-subtitulo { position: absolute; bottom: 18%; left: 7%; right: 7%; padding: 4px 5px; border-radius: 6px; background: #0a0c14c7; color: #fff; font-size: 8px; font-weight: 700; line-height: 1.2; text-align: center; }
+
+/* Revisión clip por clip. */
+.azra .clips-procedure .cp-revision { display: flex; gap: 10px; align-items: flex-end; }
+.azra .clips-procedure .cp-mini { position: relative; width: 70px; aspect-ratio: 9 / 16; border-radius: 7px; overflow: hidden; background: #111; box-shadow: 0 8px 18px #1e3a5226; border: 2px solid transparent; animation: rp-appear .4s ease both; }
+.azra .clips-procedure .cp-mini > b { position: absolute; top: 8%; left: 6%; right: 6%; font-size: 6px; color: #fff; background: #2b8fc7e0; border-radius: 4px; padding: 3px; line-height: 1.2; text-align: center; }
+.azra .clips-procedure .cp-veredicto { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 7px; font-weight: 700; }
+.azra .clips-procedure .cp-mini-aprobado { border-color: #3f9a68; }
+.azra .clips-procedure .cp-mini-aprobado .cp-veredicto { background: #dff4e8; color: #2f6b49; }
+.azra .clips-procedure .cp-mini-rechazado { border-color: #d98a3d; opacity: .8; }
+.azra .clips-procedure .cp-mini-rechazado .cp-veredicto { background: #fff1e0; color: #9a5a26; }
+.azra .clips-procedure .cp-volando { animation: cp-volar 3.8s ease-in-out both; }
+@keyframes cp-volar { 0%, 25% { transform: none; opacity: 1; } 75%, 100% { transform: translate(140px, 60px) scale(.2); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { .azra .clips-procedure *, .azra .clips-procedure *::before { animation: none !important; transition: none !important; } }

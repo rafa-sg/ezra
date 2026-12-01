@@ -14,7 +14,6 @@ import {
   Copy,
   RefreshCw,
   Check,
-  Globe,
   MapPin,
   X,
   ShieldCheck,
@@ -28,6 +27,8 @@ import {
   LayoutGrid,
   Users,
   FolderOpen,
+  Radio,
+  FlaskConical,
 } from "lucide-react";
 import { useLanguage, type MessageKey } from "../i18n";
 import { useClerk } from "@clerk/nextjs";
@@ -85,6 +86,31 @@ function SectionLoading() {
   return <p role="status">{t("p_cargando")}</p>;
 }
 
+import { precargarResumenGranjas } from "../granjas/cliente";
+import { LogoConexion } from "./logo-conexion";
+/*
+ * Precarga de secciones: el código de cada sección se separa en su propio archivo (carga diferida) y antes
+ * se pedía recién al hacer clic, por eso se veía «Cargando tu estudio…». Ahora se pide al pasar el cursor o
+ * enfocar el menú y, en reposo, poco después de abrir el estudio. Importar dos veces no repite la descarga.
+ */
+const precargaSeccion: Partial<Record<string, () => void>> = {
+  encargos: () => void import("./encargos"),
+  granjas: () => {
+    void import("../granjas/granjas");
+    precargarResumenGranjas();
+  },
+  almacenamiento: () => precargarResumenGranjas(),
+  eventos: () => void import("../granjas/eventos"),
+  conexiones: () => void import("../granjas/conexiones"),
+  calendario: () => {
+    void import("./agenda");
+    void import("./calendario");
+  },
+  equipo: () => void import("./equipo"),
+  radar: () => void import("./radar"),
+  laboratorio: () => void import("./laboratorio"),
+};
+
 const DetalleEncargo = dynamic(() => import("./encargos").then((m) => m.DetalleEncargo), { loading: SectionLoading });
 const VistaEncargos = dynamic(() => import("./encargos").then((m) => m.VistaEncargos), { loading: SectionLoading });
 const Configuracion = dynamic(() => import("./configuracion").then((m) => m.Configuracion), { loading: SectionLoading });
@@ -99,6 +125,8 @@ const ConexionesIALocal = dynamic(() => import("./ia-local").then((m) => m.Conex
 const AgendaCalendario = dynamic(() => import("./agenda").then((m) => m.AgendaCalendario), { loading: SectionLoading });
 const CalendarioVistas = dynamic(() => import("./calendario").then((m) => m.CalendarioVistas), { loading: SectionLoading });
 const SeccionEquipo = dynamic(() => import("./equipo").then((m) => m.SeccionEquipo), { loading: SectionLoading });
+const RadarViral = dynamic(() => import("./radar").then((m) => m.RadarViral), { loading: SectionLoading });
+const LaboratorioPrompts = dynamic(() => import("./laboratorio").then((m) => m.LaboratorioPrompts), { loading: SectionLoading });
 
 // Barra lateral estilo Buffer: Inicio y Encargos arriba; las secciones anteriores siguen igual.
 const secciones = [
@@ -108,6 +136,8 @@ const secciones = [
   "almacenamiento",
   "eventos",
   "apps",
+  "radar",
+  "laboratorio",
   "calendario",
   "conexiones",
   "consumo",
@@ -133,6 +163,8 @@ const ayudaSeccion: Partial<Record<Seccion, string>> = {
   granjas: "p_colaAyuda",
   almacenamiento: "ez_almacenamientoAyuda",
   eventos: "p_eventosAyuda",
+  radar: "ez_radar_viral_ayuda",
+  laboratorio: "ez_laboratorio_prompts_ayuda",
   calendario: "p_calendarioAyuda",
   conexiones: "p_conexionesAyuda",
   consumo: "p_consumoAyuda",
@@ -188,11 +220,13 @@ export function EstudioProduccion({
   const g = useCallback((clave: string) => t(`g_${clave}` as MessageKey), [t]);
   const [seccion, setSeccion] = useState<Seccion>(() => accesible(seccionDe(initialSection)) ?? primera);
   // Granjas: la oficina, la configuración de siempre o la pantalla de un trabajador.
-  const [vistaGranjas, setVistaGranjas] = useState<"oficina" | "configurar" | { granja: string } | { clase: Clase; nombre: string }>("oficina");
+  const [vistaGranjas, setVistaGranjas] = useState<"oficina" | "configurar" | { granja: string } | { clase: Clase; nombre: string; farmId: string }>("oficina");
   // % del día para la píldora del menú (se recalcula con cada cambio que refresca el Inicio).
   // Contadores de la barra lateral (solo cuando aportan): eventos nuevos por revisar.
   const [resumenInicio, setResumenInicio] = useState<ResumenInicio | null>(null);
   const [errorInicio, setErrorInicio] = useState("");
+  const [nichoLaboratorio, setNichoLaboratorio] = useState<string | undefined>(undefined);
+  const [videoReferencia, setVideoReferencia] = useState<string | undefined>(undefined);
   const [leidoInicio, setLeidoInicio] = useState<string | null>(null);
   const eventosNuevos = resumenInicio?.eventos.nuevos ?? 0;
   // Detalle de un encargo (lectura y acciones); el editor se abre aparte para cambiar el pedido.
@@ -228,6 +262,20 @@ export function EstudioProduccion({
     editor &&
     (!actual || JSON.stringify(contenidoEncargoSchema.parse(actual)) !== JSON.stringify(editor));
   const encargos = produccion?.encargos ?? [];
+  // En reposo, tras abrir el estudio, se descarga el código de las secciones (no sus datos).
+  useEffect(() => {
+    const precargar = () => {
+      for (const clave of ["encargos", "eventos", "radar", "laboratorio", "calendario", "conexiones", "equipo"])
+        precargaSeccion[clave]?.();
+      void import("../granjas/granjas");
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(precargar, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(precargar, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
   // Menú desplegable de móvil: Escape lo cierra y devuelve el foco al botón.
   useEffect(() => {
     if (soloLectura || !permitida("inicio")) return;
@@ -632,6 +680,8 @@ export function EstudioProduccion({
     { id: "almacenamiento", icono: FolderOpen, etiqueta: "ez_almacenamiento" },
     { id: "eventos", icono: Ticket, etiqueta: "p_eventos" },
     { id: "apps", icono: LayoutGrid, etiqueta: "ez_apps" },
+    { id: "radar", icono: Radio, etiqueta: "ez_radar_viral" },
+    { id: "laboratorio", icono: FlaskConical, etiqueta: "ez_laboratorio_prompts" },
     { id: "calendario", icono: CalendarDays, etiqueta: "p_calendario" },
     { id: "conexiones", icono: Cable, etiqueta: "p_conexiones" },
     { id: "consumo", icono: Gauge, etiqueta: "p_consumo" },
@@ -690,6 +740,7 @@ export function EstudioProduccion({
             id,
             icono,
             etiqueta: tr(etiqueta),
+            alPrecargar: precargaSeccion[id],
             ...(id === "encargos"
               ? {
                   contador: encargos.filter((e) => e.estado === "revision").length,
@@ -994,7 +1045,7 @@ export function EstudioProduccion({
                 <Oficina
                   encargos={encargos}
                   ejecutandoId={ejecutandoId}
-                  onEntrar={(clase, nombre) => setVistaGranjas({ clase, nombre })}
+                  onEntrar={(clase, nombre, farmId) => setVistaGranjas({ clase, nombre, farmId })}
                   onConfigurar={() => setVistaGranjas("configurar")}
                   onConfigurarGranja={(granja) => setVistaGranjas({ granja })}
                 />
@@ -1011,6 +1062,7 @@ export function EstudioProduccion({
                 <PantallaTrabajador
                   clase={vistaGranjas.clase}
                   nombre={vistaGranjas.nombre}
+                  farmId={vistaGranjas.farmId}
                   onSalir={() => setVistaGranjas("oficina")}
                 />
               )}
@@ -1074,6 +1126,29 @@ export function EstudioProduccion({
             />
           )}
           {!soloLectura && seccion === "equipo" && esPropietario && <SeccionEquipo tr={tr} />}
+          {!soloLectura && seccion === "radar" && (
+            <RadarViral
+              tr={tr}
+              onIrALaboratorio={(nichoId, videoId) => {
+                setNichoLaboratorio(nichoId);
+                setVideoReferencia(videoId);
+                navegar("laboratorio");
+              }}
+            />
+          )}
+          {!soloLectura && seccion === "laboratorio" && (
+            <LaboratorioPrompts
+              key={`${nichoLaboratorio ?? "todos"}-${videoReferencia ?? ""}`}
+              tr={tr}
+              nichoInicialId={nichoLaboratorio}
+              videoReferenciaId={videoReferencia}
+              onQuitarReferencia={() => setVideoReferencia(undefined)}
+              onAbrirGranja={(granjaId) => {
+                navegar("granjas");
+                setVistaGranjas({ granja: granjaId });
+              }}
+            />
+          )}
           {!soloLectura && seccion === "calendario" && (
             <>
               <CalendarioVistas
@@ -1150,22 +1225,15 @@ export function EstudioProduccion({
           )}
           {!soloLectura && seccion === "conexiones" && (
             <>
-              <div className="ep-conexiones">
+              <h2 className="cx-seccion">Inteligencia artificial y fuentes</h2>
+              <div className="ep-conexiones cx-galeria">
                 {/* Codex y Claude Code locales: estado comprobado, «Verificar» y «Probar respuesta» por separado. */}
-                <ConexionesIALocal
-                  tr={tr}
-                  onCambio={() => void cargar()}
-                  deshabilitado={!produccion || soloLectura}
-                  onNuevo={(proveedor) => {
-                    crear("guion");
-                    setEditor({ ...vacio("guion"), proveedor });
-                  }}
-                />
+                <ConexionesIALocal tr={tr} onCambio={() => void cargar()} />
                 {proveedores
                   .filter((p) => p === "gemini")
                   .map((proveedor) => (
                     <article className="ep-conexion" key={proveedor}>
-                      <div className="ep-conexion-icono">✦</div>
+                      <div className="ep-conexion-icono"><LogoConexion id="gemini" /></div>
                       <div>
                         <h2>{tr(`p_${proveedor}`)}</h2>
                         <span className="ep-pill">
@@ -1186,23 +1254,19 @@ export function EstudioProduccion({
                           )}
                         </span>
                         <p>{tr(`p_${proveedor}Ayuda`)}</p>
-                        <button
-                          className="ep-boton"
-                          disabled={!produccion || soloLectura}
-                          onClick={() => {
-                            crear("guion");
-                            setEditor({ ...vacio("guion"), proveedor });
-                          }}
-                        >
-                          {tr("p_nuevo")}
-                          <ArrowUpRight size={16} />
-                        </button>
+                        <p className="cx-meta">IA en la nube · clave de API de Google</p>
+                        <details className="eg-detalles-tecnicos cx-cambiar">
+                          <summary>Cambiar clave</summary>
+                          <p className="ep-nota">
+                            Edita <code>GEMINI_API_KEY</code> en <code>.env.local</code> (con <code>EZRA_PRODUCCION_IA=1</code>) y reinicia Ezra.
+                          </p>
+                        </details>
                       </div>
                     </article>
                   ))}
                 <article className="ep-conexion">
                   <div className="ep-conexion-icono">
-                    <Globe />
+                    <LogoConexion id="spotmi_lectura" />
                   </div>
                   <div>
                     <h2>{g("spotmiLectura")}</h2>
@@ -1211,14 +1275,16 @@ export function EstudioProduccion({
                     </span>
                     <p>{tr("p_spotmiAyuda")}</p>
                     <code>{conexiones?.spotmi}</code>
-                    <button
-                      className="ep-boton"
-                      disabled={consulta}
-                      onClick={() => void consultar()}
-                    >
-                      <RefreshCw size={16} />
-                      {tr(consulta ? "p_consultando" : "p_consultar")}
-                    </button>
+                    <div className="ep-acciones">
+                      <button
+                        className="ep-boton cx-btn cx-verificar"
+                        disabled={consulta}
+                        onClick={() => void consultar()}
+                      >
+                        <RefreshCw size={16} />
+                        {consulta ? tr("p_consultando") : "Verificar"}
+                      </button>
+                    </div>
                     {fichas && (
                       <p className="ep-nota" role="status">
                         {fichas.length} {g("fichasLeidas")}

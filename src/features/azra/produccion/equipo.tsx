@@ -18,6 +18,8 @@ const etiquetaSeccion: Record<SeccionEquipo, string> = {
   calendario: "p_calendario",
   conexiones: "p_conexiones",
   consumo: "p_consumo",
+  radar: "ez_radar_viral",
+  laboratorio: "ez_laboratorio_prompts",
 };
 
 /** Casillas de secciones de un invitado (y su modo de solo lectura). */

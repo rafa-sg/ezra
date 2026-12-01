@@ -357,6 +357,7 @@ export function reanudar(ejecucionId: string) {
   return transaccion(() => {
     const e = leerEjecucion(ejecucionId);
     if (e.estado !== "pausada") throw new WorkflowError("La ejecución no está en pausa.", 422);
+    if (leerGranja(e.granjaId).estado !== "activa") throw new WorkflowError("Restaura y activa la granja antes de reanudar su ejecución.", 422);
     base().prepare("update ejecuciones set estado = 'en_curso', actualizado = ? where id = ?").run(ahoraIso(), ejecucionId);
     avanzar(ejecucionId);
     auditar("ejecucion.reanudar", ejecucionId);

@@ -1,18 +1,42 @@
 "use client";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Clase } from "./clases";
-import { infoClase } from "./clases";
+import { PostWorkflow } from "./post-workflow";
 import "./oficina.css";
 
-/** Avanza por los pasos de la animación; con «reducir movimiento» se queda en el primero. */
-function usePaso(total: number, ms: number) {
-  const [paso, setPaso] = useState(0);
+const AnimationPlaying = createContext(true);
+/** Resultado terminado que la galería de plantillas muestra como último paso («Entrega»). */
+const AnimationFinal = createContext<ReactNode>(null);
+
+/** Colores de la curva de retención: gancho, pico, giro y cierre (inicio y fin en %). */
+export const marcasRetencion: [string, number, number, string][] = [["Gancho", 0, 5, "#f9d3dd"], ["Pico", 17, 27, "#fbeea0"], ["Giro", 48, 58, "#cbe6f5"], ["Cierre", 88, 100, "#d3ecd9"]];
+
+function reduceMotion() {
+  return typeof window !== "undefined" && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+}
+
+/**
+ * Avanza por los pasos de la animación; con «reducir movimiento» se queda quieta.
+ * Con un resultado final, el último paso dura `ultimoMs` y, sin movimiento, se muestra directamente.
+ */
+function usePaso(total: number, ms: number, final = false, ultimoMs = ms) {
+  const [paso, setPaso] = useState(() => (final && reduceMotion() ? total - 1 : 0));
+  const playing = useContext(AnimationPlaying);
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => setPaso((p) => (p + 1) % total), ms);
-    return () => window.clearInterval(t);
-  }, [total, ms]);
+    if (!playing || reduceMotion()) return;
+    const t = window.setTimeout(() => setPaso((p) => (p + 1) % total), paso === total - 1 ? ultimoMs : ms);
+    return () => window.clearTimeout(t);
+  }, [paso, total, ms, ultimoMs, playing]);
   return paso;
+}
+
+function Entrega({ children }: { children: ReactNode }) {
+  return (
+    <div className="pt-entrega">
+      <span className="pt-rotulo">Entrega · ejemplo terminado</span>
+      {children}
+    </div>
+  );
 }
 
 function Etapas({ nombres, paso }: { nombres: string[]; paso: number }) {
@@ -57,7 +81,8 @@ function Lateral({ titulo, detalle, registro }: { titulo: string; detalle: strin
 }
 
 function Clips() {
-  const paso = usePaso(5, 2800);
+  const final = useContext(AnimationFinal);
+  const paso = usePaso(5, 2800, Boolean(final), 5600);
   const archivos = ["recorrido_01.mp4", "recorrido_02.mp4", "lago_drone.mp4", "calles_colonial.mp4", "atardecer_muelle.mp4"];
   const picos = new Set([8, 9, 10, 23, 24, 25, 26, 38, 39, 51, 52, 53, 64, 65, 66, 67]);
   const tramos = [[10, 15], [29, 35], [49, 54], [66, 72], [83, 89]];
@@ -89,7 +114,7 @@ function Clips() {
               <span className="pt-sub">Así se ve desde arriba</span>
             </div>
           )}
-          {paso === 4 && <Carpeta color={["#8fd3ef", "#aee0f4"]} titulo="Almacenamiento › Clips" detalle="Listos para aprobar" />}
+          {paso === 4 && (final ? <Entrega>{final}</Entrega> : <Carpeta color={["#8fd3ef", "#aee0f4"]} titulo="Almacenamiento › Clips" detalle="Listos para aprobar" />)}
         </div>
         <div className="pt-linea" aria-hidden="true">
           {Array.from({ length: 76 }, (_, i) => {
@@ -107,7 +132,8 @@ function Clips() {
 }
 
 function Eventos() {
-  const paso = usePaso(7, 1900);
+  const final = useContext(AnimationFinal);
+  const paso = usePaso(7, 1900, Boolean(final), 5600);
   const E: [string, string, string, string, boolean, string][] = [
     ["06", "dic", "Concierto de orquesta", "sitio del recinto", true, ""],
     ["28", "nov", "Noche de rock", "ticketera", false, "Ya pasó"],
@@ -122,7 +148,7 @@ function Eventos() {
       <Etapas nombres={["Buscar", "Verificar uno por uno", "Guardar"]} paso={paso < 6 ? 1 : 2} />
       <main className="pt-navegador">
         <div className="pt-url">Buscando eventos · solo fuentes permitidas · datos de ejemplo</div>
-        <ul className="pt-eventos">
+        {paso === 6 && final ? <Entrega>{final}</Entrega> : <ul className="pt-eventos">
           {E.map((e, i) => {
             const hecho = i < paso;
             const ahora = i === paso && paso < 6;
@@ -141,7 +167,7 @@ function Eventos() {
               </li>
             );
           })}
-        </ul>
+        </ul>}
       </main>
       <aside className="pt-lateral pt-lateral-claro">
         {paso < 6 ? (
@@ -162,7 +188,8 @@ function Eventos() {
 }
 
 function Virales() {
-  const paso = usePaso(5, 2800);
+  const final = useContext(AnimationFinal);
+  const paso = usePaso(5, 2800, Boolean(final), 5600);
   const refs = ["Tráiler: todo lo que viste", "¿Cuándo sale? Fecha", "El lugar en 60 segundos", "5 detalles escondidos", "Reacción al tráiler", "Precio y ediciones"];
   const T = [
     ["Busco lo que funciona", "Pido a YouTube los videos del tema con más vistas por día. Guardo solo enlace y métricas."],
@@ -171,7 +198,7 @@ function Virales() {
     ["Comparo todas", "Me quedo con lo que se repite en la mayoría, no con lo de un solo video."],
     ["Escribo tu receta", "Informe y receta van a Almacenamiento › Videos virales."],
   ];
-  const marcas: [string, number, number, string][] = [["Gancho", 0, 5, "#f9d3dd"], ["Pico", 17, 27, "#fbeea0"], ["Giro", 48, 58, "#cbe6f5"], ["Cierre", 88, 100, "#d3ecd9"]];
+  const marcas = marcasRetencion;
   return (
     <div className="pt-cuerpo pt-oscuro pt-morado">
       <Etapas nombres={["Buscar", "Ver", "Anotar", "Comparar", "Receta"]} paso={paso} />
@@ -200,7 +227,7 @@ function Virales() {
               ))}
             </ul>
           )}
-          {paso === 4 && <Carpeta color={["#b9a8f6", "#cfc3fa"]} titulo="Almacenamiento › Videos virales" detalle="Informe + receta" />}
+          {paso === 4 && (final ? <Entrega>{final}</Entrega> : <Carpeta color={["#b9a8f6", "#cfc3fa"]} titulo="Almacenamiento › Videos virales" detalle="Informe + receta" />)}
         </div>
         <div className="pt-atencion" aria-hidden="true">
           {paso >= 1 && marcas.map(([n, a, b, c]) => <i key={n} style={{ left: `${a}%`, width: `${b - a}%`, background: c }}>{n}</i>)}
@@ -212,58 +239,36 @@ function Virales() {
   );
 }
 
-function Post({ nombre }: { nombre: string }) {
-  const paso = usePaso(5, 2800);
-  const T = [
-    ["Elijo la foto", "Busco en tu biblioteca una foto tuya o con permiso, con buena luz."],
-    ["Recorto a 4:5", "Instagram muestra mejor 1080×1350: dejo lo importante al centro."],
-    ["Pongo el título", "Título corto y grande, con buen contraste. Escribo el texto del post."],
-    ["Agrego tu marca", "Logo y @spotmi.sv abajo, con tus colores."],
-    ["Guardo el post", `Imagen y texto van a Almacenamiento › ${nombre}.`],
-  ];
-  return (
-    <div className="pt-cuerpo pt-creativo">
-      <Etapas nombres={["Elegir foto", "Recortar", "Texto", "Marca", "Guardar"]} paso={paso} />
-      <aside className="pt-biblioteca pt-biblioteca-clara">
-        <div className="pt-rotulo">Tu biblioteca de fotos</div>
-        <div className="pt-fotos">
-          {["#e7a0b8,#5d8a5a", "#8fb9d9,#33536e", "#e3c27a,#8a5a2b", "#9ccfa8,#2f6b4f", "#c9a8e8,#4f3a7a", "#f0b38a,#8a3b2b"].map((g, i) => (
-            <span key={g} className={i === 0 ? "pt-sel" : ""} style={{ background: `linear-gradient(160deg,${g})` }} />
-          ))}
-        </div>
-      </aside>
-      <main className="pt-centro pt-mesa-diseno">
-        {paso < 4 ? (
-          <div className={`pt-lienzo ${paso >= 1 ? "pt-recortado" : ""}`}>
-            <span className="pt-foto" />
-            {paso >= 2 && (
-              <span className="pt-titular">
-                <small>FIN DE SEMANA EN</small>Tu destino
-              </span>
-            )}
-            {paso >= 3 && <span className="pt-firma">@spotmi.sv</span>}
-          </div>
-        ) : (
-          <Carpeta color={["#f2a3b8", "#f8c4d2"]} titulo={`Almacenamiento › ${nombre}`} detalle="Imagen + texto" />
-        )}
-      </main>
-      <Lateral titulo={T[paso][0]} detalle={T[paso][1]} registro={[]} />
-    </div>
-  );
+function PostDemo() {
+  const final = useContext(AnimationFinal);
+  const paso = usePaso(6, 2600, Boolean(final), 5600);
+  const steps = ["Fuentes", "Fotos", "Referencias", "Diseño", "Revisión", "Entrega"];
+  const details = ["Reúne imágenes de los enlaces que elijas.", "Tú seleccionas las fotos con las que quieres continuar.", "Compara estilos y referencias antes de diseñar.", "Adapta el texto, el encuadre y la marca.", "Revisa cada versión para Instagram, Facebook y WhatsApp.", "Aprueba y prepara los archivos para subirlos."];
+  return <div className="pt-cuerpo pt-creativo">
+    <Etapas nombres={steps} paso={paso} />
+    <aside className="pt-biblioteca"><div className="pt-rotulo">Biblioteca de ejemplo</div><div className="pt-fotos">{["#c98aa1", "#6f9eb4", "#c5a16a", "#6a9d82"].map((color, i) => <span key={color} style={{ background: `linear-gradient(145deg, ${color}, #374958)`, outline: paso > 0 && i === 0 ? "3px solid #e64080" : undefined }} />)}</div><p>Instagram · sitios web · Facebook · noticias</p></aside>
+    <main className="pt-centro">{paso === 5 && final ? <Entrega>{final}</Entrega> : <div className="template-post-art"><span>FIN DE SEMANA EN</span><strong>Tu destino</strong>{paso >= 3 && <small>@spotmi.sv</small>}</div>}{paso >= 4 && paso < 5 && <p>Instagram · Facebook · WhatsApp</p>}</main>
+    <Lateral titulo={steps[paso]} detalle={details[paso]} registro={steps.slice(0, paso)} />
+  </div>;
 }
 
-/** Lo que ve un trabajador en su monitor. Por ahora es una vista previa animada, no el trabajo real. */
-export function PantallaTrabajador({ clase, nombre, onSalir }: { clase: Clase; nombre: string; onSalir: () => void }) {
+/** Referencias visuales locales: nunca montan la mesa persistente ni ejecutan una granja. */
+export function AnimationPreview({ kind, playing, final = null }: { kind: "post" | "clips" | "virales" | "eventos"; playing: boolean; final?: ReactNode }) {
+  return <AnimationPlaying.Provider value={playing}><AnimationFinal.Provider value={final}>{kind === "post" ? <PostDemo /> : kind === "clips" ? <Clips /> : kind === "virales" ? <Virales /> : <Eventos />}</AnimationFinal.Provider></AnimationPlaying.Provider>;
+}
+
+/** Posts: mesa persistente. Las demás especialidades conservan su demostración animada. */
+export function PantallaTrabajador({ clase, nombre, farmId, onSalir }: { clase: Clase; nombre: string; farmId: string; onSalir: () => void }) {
   return (
     <section className="pt-pantalla" aria-label={`Pantalla de ${nombre}`}>
-      <header className="pt-barra">
+      <header className="pt-window-bar">
         <button type="button" className="of-enlace" onClick={onSalir}>
           ← Salir de la sala
         </button>
         <strong>{nombre}</strong>
-        <span className="pt-previa">Vista previa: cuando conectemos el motor, aquí verás el trabajo real paso a paso.</span>
+        {(clase === "clips" || clase === "eventos" || clase === "virales") && <span className="pt-previa">Vista previa animada · datos de ejemplo</span>}
       </header>
-      {clase === "clips" ? <Clips /> : clase === "eventos" ? <Eventos /> : clase === "virales" ? <Virales /> : <Post nombre={infoClase[clase].nombre} />}
+      {clase === "clips" ? <Clips /> : clase === "eventos" ? <Eventos /> : clase === "virales" ? <Virales /> : <PostWorkflow key={farmId} room={`farm:${farmId}`} legacyRoom={`${clase}:${nombre}`} />}
     </section>
   );
 }

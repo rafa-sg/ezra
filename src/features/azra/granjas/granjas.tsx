@@ -21,11 +21,11 @@ import {
 import { agentes, type Agente } from "@/lib/produccion/modelo";
 import { Modal } from "../ui";
 import { validarGrafo, estadosTrabajando, type TipoNodo } from "@/lib/granjas/modelo";
+import { ClipSetupPanel } from "./clip-setup";
 import { Lienzo } from "./lienzo";
 import { Inspector, type AccionesPaso } from "./inspector";
 import { VistaPrevia } from "./vista-previa";
 import { AvisoPresupuesto } from "./consumo";
-import { PanoramaGranjas } from "./panorama";
 import { PanelHorario, resumenHorario, type HorariosRespuesta } from "./horario";
 import {
   pedir,
@@ -39,9 +39,10 @@ import {
 } from "./cliente";
 import { RevisionClips } from "./clips-revision";
 import "./granjas.css";
-
-/** Recetas del flujo diario de Spotmi: se muestran primero; las demás quedan en «Otras recetas». */
-const recetasDestacadas = ["eventos_el_salvador", "post_instagram_eventos", "clips"];
+import { PostWorkflow } from "../oficina/post-workflow";
+import { farmPurpose } from "@/lib/granjas/purposes";
+import { visualTemplates, type VisualTemplateKind } from "@/lib/granjas/visual-templates";
+import { TemplateAnimations } from "./template-animations";
 
 /** Granjas: flujos de agentes conectados, ejecutados por el trabajador local y revisados por el propietario. */
 export function SeccionGranjas({
@@ -60,6 +61,7 @@ export function SeccionGranjas({
   onCerrar?: () => void;
 }) {
   const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [advancedFarm, setAdvancedFarm] = useState<string | null>(null);
   const [abierta, setAbierta] = useState<string | null>(inicial);
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [grafo, setGrafo] = useState<Grafo | null>(null);
@@ -209,6 +211,7 @@ export function SeccionGranjas({
     );
     await cargarResumen();
     if (r) await abrir(r.granja.id);
+    return Boolean(r);
   }
   async function actualizar(cambios: {
     estado?: "activa" | "pausada" | "archivada";
@@ -361,43 +364,6 @@ export function SeccionGranjas({
   if (!resumen) return <p role="status">{error || g("cargando")}</p>;
 
   if (!abierta) {
-    const tarjetaReceta = (r: Resumen["recetas"][number]) => (
-      <button
-        key={r.clave}
-        className="eg-receta"
-        disabled={ocupado}
-        onClick={() => {
-          // Cada clic crea otra granja: si ya hay una igual activa, se pide confirmación.
-          const existente = resumen.granjas.find(
-            (x) => x.receta === r.clave && x.estado !== "archivada",
-          );
-          if (
-            existente &&
-            !window.confirm(`${g("recetaYaExiste")} «${existente.nombre}». ${g("recetaCrearOtra")}`)
-          )
-            return;
-          void crearDesde({ accion: "receta", clave: r.clave });
-        }}
-      >
-        {r.formato === "video" ? (
-          <Film size={20} />
-        ) : r.formato === "carrusel" ? (
-          <Imagen size={20} />
-        ) : (
-          <Send size={20} />
-        )}
-        <strong>{g(`receta_${r.clave}`)}</strong>
-        <span>{g(`receta_${r.clave}_ayuda`)}</span>
-        <small>
-          {r.pasos} {g("pasosMin")}
-        </small>
-      </button>
-    );
-    const destacadas = resumen.recetas.filter((r) => recetasDestacadas.includes(r.clave));
-    // Una receta sin pasos (la guía turística, aún sin interfaz) no se ofrece.
-    const otras = resumen.recetas.filter(
-      (r) => !recetasDestacadas.includes(r.clave) && r.pasos > 0,
-    );
     const archivadas = resumen.granjas.filter((x) => x.estado === "archivada").length;
     const visibles = verArchivadas ? resumen.granjas.filter((x) => x.estado === "archivada") : [];
     return (
@@ -413,64 +379,26 @@ export function SeccionGranjas({
           </p>
         )}
         <AvisoPresupuesto estado={resumen.presupuesto} g={g} fecha={fecha} />
-        <PanoramaGranjas g={g} tr={tr} fecha={fecha} onAbrir={(id) => void abrir(id)} />
-        <section>
-          <h2 className="eg-subtitulo">{g("recetas")}</h2>
-          <div className="eg-recetas">
-            {destacadas.map(tarjetaReceta)}
-            <button
-              className="eg-receta"
-              disabled={ocupado}
-              onClick={() =>
-                void crearDesde({
-                  accion: "crear",
-                  datos: {
-                    nombre: g("granjaNueva"),
-                    objetivo: "",
-                    formato: "publicacion",
-                    canales: ["spotmi"],
-                    politicaFuentes: {
-                      dominios: [
-                        "elsalvador.travel",
-                        "cultura.gob.sv",
-                        "istu.gob.sv",
-                        "spotmi.com.sv",
-                      ],
-                      maxFuentesPorPaso: 5,
-                    },
-                    ajustes: { zonaHoraria: "America/El_Salvador" },
-                  },
-                })
-              }
-            >
-              <Plus size={20} />
-              <strong>{g("granjaVacia")}</strong>
-              <span>{g("granjaVaciaAyuda")}</span>
-            </button>
-          </div>
-          {otras.length > 0 && (
-            <details className="eg-otras-recetas">
-              <summary>
-                {g("otrasRecetas")} ({otras.length})
-              </summary>
-              <div className="eg-recetas">{otras.map(tarjetaReceta)}</div>
-            </details>
-          )}
+        <TemplateAnimations error={error} busy={ocupado} onUse={(kind: VisualTemplateKind) => crearDesde(visualTemplates[kind].request)} />
+        <section className="eg-custom-farm-inline" aria-label="Crear una granja personalizada">
+          <div><strong>¿Necesitas otro flujo?</strong><p className="ep-nota">Empieza con una granja vacía y define tus pasos.</p></div>
+          <button
+            type="button"
+            className="ep-boton"
+            disabled={ocupado}
+            onClick={() => void crearDesde({
+              accion: "crear",
+              datos: {
+                nombre: g("granjaNueva"), objetivo: "", formato: "publicacion", canales: [],
+                politicaFuentes: { dominios: [], maxFuentesPorPaso: 5 },
+                ajustes: { zonaHoraria: "America/El_Salvador", purpose: "custom" },
+              },
+              grafo: { nodos: [], aristas: [] },
+            })}
+          ><Plus size={18} /> Crear desde cero</button>
         </section>
-        <section>
-          {/* Las granjas en uso están arriba (panorama); aquí quedan las archivadas, para restaurarlas. */}
-          <div className="eg-bloque-cabecera">
-            <h2 className="eg-subtitulo">{tr("ez_archivadas")}</h2>
-            <label className="ep-checkbox">
-              <input
-                type="checkbox"
-                checked={verArchivadas}
-                onChange={(e) => setVerArchivadas(e.target.checked)}
-              />
-              {g("verArchivadas")}
-              {archivadas > 0 && !verArchivadas ? ` · ${archivadas} ${g("archivadasOcultas")}` : ""}
-            </label>
-          </div>
+        <details className="eg-secondary-panel" onToggle={(event) => setVerArchivadas(event.currentTarget.open)}>
+          <summary>Granjas archivadas <span>{archivadas}</span></summary>
           {verArchivadas && !visibles.length && <p className="ep-nota">{g("sinGranjas")}</p>}
           <div className="eg-lista">
             {visibles.map((gr) => (
@@ -496,7 +424,7 @@ export function SeccionGranjas({
               </button>
             ))}
           </div>
-        </section>
+        </details>
         <details className="eg-especialistas">
           <summary>
             <Users size={16} aria-hidden="true" />
@@ -531,8 +459,18 @@ export function SeccionGranjas({
     );
   }
 
+  const proceduralPost = detalle && detalle.granja.estado !== "archivada" && detalle.granja.formato === "publicacion" && ["custom", "instagram_post", "facebook_post", "post_instagram_eventos"].includes(farmPurpose(detalle.granja));
+  if (proceduralPost && detalle && advancedFarm !== abierta) return (
+    <div className="eg-granjas">
+      <div className="eg-barra"><button type="button" className="ep-boton" onClick={() => onCerrar ? onCerrar() : (setAbierta(null), void cargarResumen())}><ArrowLeft size={16} /> Volver a la oficina</button><h2>{detalle.granja.nombre}</h2><button type="button" className="ep-boton" onClick={() => setAdvancedFarm(abierta)}>Configuración avanzada</button></div>
+      <p className="ep-nota">Esta granja se organiza por funciones y decisiones. Recorre las etapas para preparar un post real. La configuración de agentes y horarios está en Avanzada.</p>
+      <PostWorkflow key={detalle.granja.id} room={`farm:${detalle.granja.id}`} />
+    </div>
+  );
+
   return (
     <div className="eg-granjas">
+      {proceduralPost && <button type="button" className="ep-boton" onClick={() => setAdvancedFarm(null)}>Volver al procedimiento de posts</button>}
       <div className="eg-barra">
         <button
           className="ep-boton ep-texto"
@@ -635,6 +573,17 @@ export function SeccionGranjas({
         <p role="status">{g("cargando")}</p>
       ) : (
         <>
+          {farmPurpose(detalle.granja) === "clips" && detalle.granja.estado !== "archivada" && <ClipSetupPanel
+            key={`${detalle.granja.id}:${detalle.granja.revision}`}
+            farm={detalle.granja} summary={resumen} disabled={ocupado || modificado || activa}
+            onUpload={acciones.subir}
+            onSave={async (patch) => {
+              const result = await ejecutar(() => pedir("/api/granjas", { accion: "actualizar", id: detalle.granja.id, revision: detalle.granja.revision, ...patch }), "Ajustes de clips guardados.");
+              if (result) { await cargarDetalle(detalle.granja.id, true); await cargarResumen(); }
+              return Boolean(result);
+            }}
+          />}
+          {modificado && farmPurpose(detalle.granja) === "clips" && <p className="ep-nota">Guarda los cambios del nombre o del flujo avanzado antes de modificar los ajustes de clips.</p>}
           <div className="eg-ejecucion">
             <div>
               <strong>{ultima ? g(`ejec_${ultima.estado}`) : g("sinEjecuciones")}</strong>
@@ -743,6 +692,9 @@ export function SeccionGranjas({
               )}
             </div>
           </div>
+          <details key={`advanced:${detalle.granja.id}`} className="eg-advanced-config">
+            <summary>Configuración avanzada <span>Agentes, conexiones entre pasos y horarios</span></summary>
+            <p className="ep-nota">Usa este editor para modificar la lógica del flujo. Los cambios de los ajustes prácticos ya se reflejan en sus pasos.</p>
           {detalle.granja.estado !== "archivada" && (
             <PanelHorario
               granja={detalle.granja}
@@ -845,6 +797,7 @@ export function SeccionGranjas({
               </aside>
             )}
           </div>
+          </details>
           {detalle.clips.length > 0 && (
             <RevisionClips
               clips={detalle.clips}

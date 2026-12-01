@@ -2,7 +2,7 @@ import { actualizarEnSpotmi, traerEventosDeSpotmi } from "@/lib/granjas/spotmi-w
 import { z } from "zod";
 import { serverTiming } from "@/lib/server-timing";
 import { summarizeEvent } from "@/lib/event-summary";
-import { borrarEventosVencidos, filtrarEventos } from "@/lib/granjas/eventos";
+import { borrarEventosVencidos, contarEventosVencidos, filtrarEventos } from "@/lib/granjas/eventos";
 import { administrador, propietario, cuerpo, errorApi } from "@/lib/granjas/api";
 import { WorkflowError } from "@/lib/workflow";
 import {
@@ -151,6 +151,8 @@ export async function GET(request: Request) {
         spotmiPublicacion: access.equipo.rol === "propietario" && spotmiPuedePublicar(),
         // Pendientes de «Completar imágenes»: sin imagen, no descartados y que no han terminado.
         // Sin imagen oficial: sin imagen, o con foto de prensa o referencia IA sin confirmar (puede aparecer un afiche).
+        // Misma regla que «Borrar eventos vencidos»: los enviados a Spotmi o con post se conservan.
+        vencidos: contarEventosVencidos(hoy),
         sinImagen: todos.filter((e) => sinImagenOficial(e) && e.estado !== "descartado" && (!e.fecha || (e.fechaFin ?? e.fecha) >= hoy)).map((e) => e.id),
         categorias: categoriasEvento,
         departamentos,

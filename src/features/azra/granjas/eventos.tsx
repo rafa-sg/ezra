@@ -43,6 +43,8 @@ type Respuesta = {
   categorias: string[];
   departamentos: string[];
   sinImagen: string[];
+  /** Vencidos que «Borrar eventos vencidos» puede borrar y los que conserva (enviados a Spotmi o con post). */
+  vencidos?: { borrables: number; protegidos: number };
   cuentas: CuentasSeguidas;
   lectura: { instagram: EstadoLectura; facebook: EstadoLectura };
   confianza: FilaConfianza[];
@@ -572,6 +574,9 @@ export function SeccionEventos({
     );
   }, [datos, deferredSearch, today, includeExpired, filtro.desde, filtro.hasta, cuidado, orden]);
   const expiredCount = useMemo(() => datos?.eventos.filter((event) => expiredInInbox(event, today)).length ?? 0, [datos, today]);
+  // El botón de borrar cuenta lo mismo que borra el servidor (no los protegidos).
+  const deletableCount = datos?.vencidos?.borrables ?? 0;
+  const protectedCount = datos?.vencidos?.protegidos ?? 0;
   const pagination = usePagination(visibles, JSON.stringify([filtro, deferredSearch, cuidado, orden, includeExpired, today]));
   if (pestana === "posts")
     return (
@@ -794,10 +799,16 @@ export function SeccionEventos({
                 {g("ev_traerSpotmi")}
               </button>
             )}
-            {expiredCount > 0 &&
+            {deletableCount > 0 &&
               (borrarVencidos === null ? (
-                <button type="button" className="ep-boton eg-peligro" disabled={ocupado} onClick={() => setBorrarVencidos("")}>
-                  {g("ev_borrarVencidos")} ({expiredCount})
+                <button
+                  type="button"
+                  className="ep-boton eg-peligro"
+                  disabled={ocupado}
+                  onClick={() => setBorrarVencidos("")}
+                  title={protectedCount ? `${protectedCount} vencido(s) se conservan: enviados a Spotmi o con post de Instagram.` : undefined}
+                >
+                  {g("ev_borrarVencidos")} ({deletableCount})
                 </button>
               ) : (
                 <div className="ev-borrar-vencidos ev-ia-nota">
@@ -811,7 +822,7 @@ export function SeccionEventos({
                         if (await accion({ accion: "borrar_vencidos", confirmation: "BORRAR" }, g("ev_vencidosBorrados"))) setBorrarVencidos(null);
                       }}
                     >
-                      {g("ev_confirmarBorrar").replace("{n}", String(expiredCount))}
+                      {g("ev_confirmarBorrar").replace("{n}", String(deletableCount))}
                     </button>
                     <button type="button" className="ep-boton" disabled={ocupado} onClick={() => setBorrarVencidos(null)}>
                       {g("ev_cancelar")}

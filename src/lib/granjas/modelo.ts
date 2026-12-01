@@ -278,6 +278,7 @@ export function faltantesNodo(nodo: Nodo, grafo: Grafo, contexto: { geminiHabili
   const faltan: string[] = [];
   const entradas = antecesores(grafo, nodo.id);
   const clips = contexto.purpose === "clips";
+  const radar = contexto.purpose === "radar_viral";
   if (nodo.tipo === "agente") {
     if (nodo.proveedor === "gemini" && !contexto.geminiHabilitado)
       faltan.push("Gemini está deshabilitado en este estudio. Elige Astra, Claude o trabajo manual.");
@@ -290,11 +291,15 @@ export function faltantesNodo(nodo: Nodo, grafo: Grafo, contexto: { geminiHabili
       );
     if (nodo.agente !== "cazador" && nodo.agente !== "virales" && !entradas.length && !nodo.instrucciones.trim())
       faltan.push("Conecta un paso anterior o escribe las instrucciones.");
-    if (nodo.agente === "virales" && !clips)
+    if (nodo.agente === "virales" && !clips && !radar)
       faltan.push("Videos virales todavía solo se pide desde Encargos (busca en YouTube sin IA).");
     if (nodo.agente === "virales" && clips && !nodo.encargoId)
       faltan.push("Vincula un encargo «Videos virales» aprobado: es la referencia de lo que funciona en el tema.");
-    if (nodo.proveedor === "local" && !agentesLocales.includes(nodo.agente ?? "cazador"))
+    if (
+      nodo.proveedor === "local" &&
+      !agentesLocales.includes(nodo.agente ?? "cazador") &&
+      !(radar && (nodo.agente === "guion" || nodo.agente === "descripcion"))
+    )
       faltan.push("Este especialista no trabaja sin IA. Elige Gemini, Astra, Claude o trabajo manual.");
     if (nodo.proveedor === "local" && nodo.agente === "verificador" && !entradas.length)
       faltan.push("Conecta el cazador al verificador.");
@@ -336,7 +341,10 @@ export type Receta = {
     | "tourist_guide"
     | "eventos_el_salvador"
     | "post_instagram_eventos"
-    | "clips";
+    | "clips"
+    | "radar_viral"
+    | "version_propia"
+    | "post_a_medida";
   datos: DatosGranja;
   pasos: Paso[];
   conexiones: [string, string][];
@@ -554,6 +562,99 @@ recetas.push({
     ["momentos", "render"],
     ["material", "render"],
     ["render", "revision"],
+    ["revision", "destinos"],
+  ],
+});
+recetas.push({
+  clave: "radar_viral",
+  datos: {
+    nombre: "Radar viral y prompts",
+    objetivo:
+      "Rastrear videos virales y emergentes por nicho, extraer patrones ganadores con IA local y proponer guiones para tu revisión.",
+    formato: "video",
+    canales: ["youtube", "tiktok", "instagram"],
+    politicaFuentes: { dominios: ["youtube.com", "youtu.be"], maxFuentesPorPaso: 10 },
+    ajustes: { zonaHoraria: "America/El_Salvador", purpose: "radar_viral" },
+  },
+  pasos: [
+    { clave: "radar", tipo: "agente", agente: "virales", titulo: "Radar de videos", proveedor: "local" },
+    {
+      clave: "analisis",
+      tipo: "agente",
+      agente: "guion",
+      titulo: "Análisis y Guion",
+      proveedor: "local",
+      instrucciones: "Desarma patrones ganadores (0-3 s, conflicto, ritmo, estilo) y genera un guion por escenas optimizado.",
+    },
+    { clave: "revision", tipo: "revision", titulo: "Tu revisión" },
+    { clave: "destinos", tipo: "publicacion", titulo: "Destinos", canales: ["youtube", "tiktok", "instagram"] },
+  ],
+  conexiones: [
+    ["radar", "analisis"],
+    ["analisis", "revision"],
+    ["revision", "destinos"],
+  ],
+});
+/**
+ * Post a medida: subes tus imágenes y escribes qué quieres comunicar (anuncio, evento o marketing).
+ * La IA escribe el texto y el titular sin inventar datos; Ezra diseña el post 1080×1350 con tus fotos.
+ */
+recetas.push({
+  clave: "post_a_medida",
+  datos: {
+    nombre: "Post a medida",
+    objetivo: "Convertir tus imágenes en un post listo para revisar: anuncio, evento o marketing, con texto por red y diseño 1080×1350.",
+    formato: "publicacion",
+    canales: ["instagram", "facebook"],
+    politicaFuentes: { dominios: [], maxFuentesPorPaso: 5 },
+    ajustes: { zonaHoraria: "America/El_Salvador", purpose: "post_a_medida" },
+  },
+  pasos: [
+    { clave: "imagenes", tipo: "medios", titulo: "Tus imágenes" },
+    {
+      clave: "redactor",
+      tipo: "agente",
+      agente: "descripcion",
+      titulo: "Redactor",
+      proveedor: "claude",
+      instrucciones:
+        "Tipo: anuncio\nQué quiero comunicar: (producto, servicio o evento)\nDatos: (precio, fecha, hora, lugar, enlace o WhatsApp; deja vacío lo que no aplique)\nPúblico: (a quién va dirigido)\nTono: cercano",
+    },
+    { clave: "diseno", tipo: "agente", agente: "disenador_post", titulo: "Diseñador", proveedor: "local" },
+    { clave: "revision", tipo: "revision", titulo: "Tu revisión" },
+    { clave: "destinos", tipo: "publicacion", titulo: "Destinos", canales: ["instagram", "facebook"] },
+  ],
+  conexiones: [
+    ["imagenes", "redactor"],
+    ["imagenes", "diseno"],
+    ["redactor", "diseno"],
+    ["diseno", "revision"],
+    ["revision", "destinos"],
+  ],
+});
+/**
+ * Versiones propias: el video que armaste en el Laboratorio (historia original con la estructura de
+ * un video del Radar) pasa por tu revisión y la publicación normal. Sin IA: el texto viene del Laboratorio.
+ */
+recetas.push({
+  clave: "version_propia",
+  datos: {
+    nombre: "Versiones propias",
+    objetivo: "Revisar y publicar los videos originales creados en el Laboratorio de prompts.",
+    formato: "video",
+    canales: ["tiktok", "instagram", "youtube"],
+    politicaFuentes: { dominios: [], maxFuentesPorPaso: 5 },
+    ajustes: { zonaHoraria: "America/El_Salvador", purpose: "radar_viral" },
+  },
+  pasos: [
+    { clave: "video", tipo: "medios", titulo: "Video del Laboratorio" },
+    { clave: "texto", tipo: "agente", agente: "descripcion", titulo: "Texto de la publicación", proveedor: "local" },
+    { clave: "revision", tipo: "revision", titulo: "Tu revisión" },
+    { clave: "destinos", tipo: "publicacion", titulo: "Destinos", canales: ["tiktok", "instagram", "youtube"] },
+  ],
+  conexiones: [
+    ["video", "revision"],
+    ["texto", "revision"],
     ["revision", "destinos"],
   ],
 });
