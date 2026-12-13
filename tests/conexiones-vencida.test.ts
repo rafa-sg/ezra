@@ -37,3 +37,45 @@ test("conexión guardada antes del arreglo: acceso vencido pero con llave de ren
   assert.equal(conexiones.leerConexionId("00000000-0000-4000-8000-000000000001").estado, "restringida");
   assert.equal(conexiones.leerConexionId("00000000-0000-4000-8000-000000000002").estado, "vencida");
 });
+
+test("Videos virales: una renovación rechazada detiene los reintentos hasta reconectar el mismo canal", async () => {
+  const { buscarViralesConectado, YoutubeConnectionRequired } = await import("../src/lib/produccion/virales-youtube");
+  const { executionGroups } = await import("../src/lib/produccion/resumen-encargo");
+  const { entradaHistorialSchema } = await import("../src/lib/produccion/modelo");
+  process.env.YOUTUBE_CLIENT_ID = "fixture";
+  process.env.YOUTUBE_CLIENT_SECRET = "fixture";
+  const equipo = { rol: "propietario", miembroId: "owner", espacioId: "spotmi", secciones: [], soloLectura: false } as const;
+  const pedido = { tema: "black clover", dias: 30 } as const;
+  let calls = 0;
+  const authorize = async () => {
+    const auth = new URL(conexiones.iniciarOAuth("youtube", "owner"));
+    return conexiones.completarOAuth("youtube", { estado: auth.searchParams.get("state"), codigo: "fixture", error: null, usuario: "owner" });
+  };
+  const useGoogleFixture = () => conexiones.usarRedDePrueba(async url => {
+    if (url.endsWith("/token")) return Response.json({ access_token: "test-access", refresh_token: "test-refresh", expires_in: 3600 });
+    if (url.includes("/channels?")) return Response.json({ items: [{ id: "UC-recovery-test", snippet: { title: "Test" } }] });
+    assert.ok(url.includes("/search?")); assert.equal(new URL(url).searchParams.get("q"), "black clover");
+    return Response.json({ items: [] });
+  });
+  try {
+    useGoogleFixture();
+    const channel = await authorize();
+    const id = channel.id!;
+    conexiones.guardarSecretoRenovado(id, { acceso: "old", refresco: "revoked", expiraAcceso: hace(1) });
+    conexiones.usarRedDePrueba(async url => {
+      calls++; assert.equal(url, "https://oauth2.googleapis.com/token");
+      return Response.json({ error: "invalid_grant" }, { status: 400 });
+    });
+    const search = () => buscarViralesConectado(pedido, { ...equipo, secciones: [] }, id);
+    await assert.rejects(search(), /invalid_grant/);
+    assert.equal(conexiones.leerConexionId(id).estado, "vencida");
+    await assert.rejects(search(), YoutubeConnectionRequired);
+    assert.equal(calls, 1);
+    useGoogleFixture();
+    assert.equal((await authorize()).id, id);
+    assert.deepEqual(await search(), []);
+    const entry = entradaHistorialSchema.parse({ accion: "fallo", version: 1, estado: "pendiente", fecha: hace(1), nota: "youtube: La plataforma rechazó la solicitud: 400" });
+    const groups = executionGroups([entry, { ...entry, fecha: hace(0.5) }, entry, { ...entry, accion: "generado" }]);
+    assert.deepEqual(groups.map(g => g.dates.length), [1, 3]);
+  } finally { conexiones.usarRedDePrueba(undefined); }
+});

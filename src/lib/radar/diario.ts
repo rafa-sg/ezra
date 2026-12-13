@@ -1,6 +1,6 @@
 import type { Equipo } from "../equipo/modelo";
 import { listarNichos, listarPerfiles, purgarVideosCaducados } from "./almacen";
-import { rastrearNichoMultired, rastrearPerfilMultired } from "./multired";
+import { YoutubeRadarUnavailable, rastrearNichoMultired, rastrearPerfilMultired } from "./multired";
 
 export type ErrorRadar = { origen: string; mensaje: string };
 
@@ -26,21 +26,25 @@ export async function cicloRadar(
   const errores: ErrorRadar[] = [];
   let recolectados = 0;
   let perfiles = 0;
+  let youtubeUnavailable = false;
 
   for (const nicho of nichos) {
     try {
       const avisar = (mensaje: string) => errores.push({ origen: `despegue en «${nicho.nombre}»`, mensaje });
-      recolectados += (await rastrearNichoMultired(nicho, equipo, ahora, avisar)).length;
+      if (!youtubeUnavailable) recolectados += (await rastrearNichoMultired(nicho, equipo, ahora, avisar)).length;
     } catch (e) {
+      if (e instanceof YoutubeRadarUnavailable) youtubeUnavailable = true;
       errores.push({ origen: `nicho «${nicho.nombre}»`, mensaje: e instanceof Error ? e.message : String(e) });
     }
     for (const perfil of listarPerfiles(nicho.id).filter((p) => p.activo)) {
       perfiles++;
+      if (youtubeUnavailable && perfil.plataforma === "youtube") continue;
       try {
         const avisar = (mensaje: string) =>
           errores.push({ origen: `despegue de ${perfil.plataforma} «${perfil.nombre || perfil.handle}»`, mensaje });
         recolectados += (await rastrearPerfilMultired(perfil, equipo, ahora, avisar)).length;
       } catch (e) {
+        if (e instanceof YoutubeRadarUnavailable) youtubeUnavailable = true;
         errores.push({
           origen: `perfil ${perfil.plataforma} «${perfil.nombre || perfil.handle}»`,
           mensaje: e instanceof Error ? e.message : String(e),

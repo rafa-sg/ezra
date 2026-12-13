@@ -45,6 +45,7 @@ export async function guardarEntrega(
   extra: { origen?: Encargo["origenResultado"]; fuentes?: Fuente[]; videos?: VideoViral[] } = {},
 ) {
   const origen = extra.origen ?? encargo.proveedor;
+  if (origen === "auto") throw new WorkflowError("Falta el proveedor que generó la entrega.", 500);
   for (let intento = 0; intento < 4; intento++) {
     const actual = await leerProduccion();
     let encargoId = "";

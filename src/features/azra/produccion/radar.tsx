@@ -26,8 +26,10 @@ type Tr = (c: string) => string;
 export function RadarViral({
   tr,
   onIrALaboratorio,
+  canOpenConnections,
 }: {
   tr: Tr;
+  canOpenConnections: boolean;
   onIrALaboratorio?: (nichoId?: string, videoId?: string) => void;
 }) {
   const [nichos, setNichos] = useState<NichoRadar[]>([]);
@@ -63,6 +65,7 @@ export function RadarViral({
 
       setVideos(resVideos.videos || []);
       setConectores(resVideos.conectores || {});
+      return resVideos.conectores.youtube;
     } catch (e) {
       setMensaje(e instanceof Error ? e.message : "Error cargando datos del radar.");
     } finally {
@@ -74,12 +77,24 @@ export function RadarViral({
     queueMicrotask(() => void cargarDatos());
   }, [cargarDatos]);
 
+  const reconnectYoutube = Boolean(conectores.youtube?.requiereReconexion);
+  useEffect(() => {
+    if (!reconnectYoutube) return;
+    const refresh = async () => {
+      const youtube = await cargarDatos();
+      if (youtube?.conectado) setMensaje(tr("ez_radar_canal_listo"));
+    };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [reconnectYoutube, cargarDatos, tr]);
+
   const ejecutarRastreo = async () => {
     try {
       setRastreando(true);
       setMensaje(null);
       const res = await pedir<{
         recolectados: number;
+        conectores: Record<string, EstadoConector>;
         nichos?: number;
         videos: VideoRadar[];
         errores?: { origen: string; mensaje: string }[];
@@ -91,15 +106,18 @@ export function RadarViral({
         },
       );
       setVideos(res.videos || []);
+      setConectores(res.conectores);
       const fallas = res.errores ?? [];
       if (res.nichos === 0) {
         setMensaje("No hay nichos activos que rastrear. Crea uno con «Nuevo nicho» (por ejemplo, «novelas coreanas» con sus palabras clave) y vuelve a rastrear.");
         return;
       }
-      setMensaje(
-        `Rastreo completado: ${res.recolectados} video(s) procesados.` +
-          (fallas.length ? ` ${fallas.map((f) => `${f.origen}: ${f.mensaje}`).join(" · ")}` : ""),
-      );
+      const count = String(res.recolectados);
+      const summary = fallas.length
+        ? tr(res.recolectados ? "ez_radar_parcial" : "ez_radar_incompleto")
+        : tr("ez_radar_completado");
+      setMensaje([summary.replace("{n}", count), ...fallas.map(f => f.origen + " · " + f.mensaje)].join(" "));
+
     } catch (e) {
       setMensaje(e instanceof Error ? e.message : "Error al rastrear videos.");
     } finally {
@@ -239,7 +257,7 @@ export function RadarViral({
       </div>
 
       {mensaje && (
-        <div className="p-3 rounded-lg bg-blue-900/30 border border-blue-500/30 text-blue-200 text-sm">
+        <div role="status" className="p-3 rounded-lg bg-blue-900/30 border border-blue-500/30 text-blue-200 text-sm">
           {mensaje}
         </div>
       )}
@@ -377,10 +395,16 @@ export function RadarViral({
               className={`w-2 h-2 rounded-full ${c.conectado ? "bg-green-500" : "bg-zinc-600"}`}
             />
             <span className="capitalize font-medium">{red}</span>
-            <span className="text-zinc-500 text-xs">({c.tipo})</span>
+            <span className="text-zinc-500 text-xs">({c.requiereReconexion ? tr("ez_radar_permiso") : c.tipo})</span>
           </div>
         ))}
       </div>
+
+      {reconnectYoutube && (
+        <p>{canOpenConnections
+          ? <a className="ep-boton ep-secundario" href="?seccion=conexiones#cuenta-youtube" target="_blank" rel="noopener noreferrer">{tr("ez_virales_conexion")}</a>
+          : tr("ez_radar_pedir_conexion")}</p>
+      )}
 
       {/* Grid de videos del radar */}
       <div className="ez-radar-seccion">
@@ -400,7 +424,7 @@ export function RadarViral({
 
         {videos.length === 0 ? (
           <div className="p-8 text-center text-zinc-400 text-sm">
-            {tr("ez_radar_sin_videos")}
+            {tr(reconnectYoutube ? "ez_radar_sin_videos_permiso" : "ez_radar_sin_videos")}
           </div>
         ) : (
           <div className="ez-radar-videos-grid">

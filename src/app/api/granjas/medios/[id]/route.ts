@@ -5,6 +5,7 @@ import { imageThumbnail } from "@/lib/image-thumbnail";
 import { administrador, errorApi } from "@/lib/granjas/api";
 import { leerMedio, rutaMedio } from "@/lib/granjas/medios";
 import { byteRange } from "@/lib/media";
+import { recordVideoExport } from "@/lib/granjas/approved-exports";
 import { WorkflowError } from "@/lib/workflow";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,6 +57,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return new Response(null, { status: 416, headers: { ...cabeceras, "Content-Range": `bytes */${info.size}` } });
     // Lectura por streaming, también para rangos de video: no carga el archivo entero en memoria.
     const file = await open(ruta, "r");
+    if (nombre && !rango && url.searchParams.has("pieza")) {
+      try {
+        await administrador("granjas");
+        recordVideoExport(url.searchParams.get("pieza")!, Number(url.searchParams.get("version")), medio.id, medio.sha256);
+      } catch (error) {
+        await file.close();
+        throw error;
+      }
+    }
     const stream = file.createReadStream(parte ?? {});
     return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, {
       status: parte ? 206 : 200,

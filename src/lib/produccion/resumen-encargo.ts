@@ -1,4 +1,4 @@
-import type { Agente, Encargo } from "./modelo";
+import type { Agente, Encargo, EntradaHistorial } from "./modelo";
 import { siguienteAccion, type SiguienteAccion } from "./modelo";
 
 /**
@@ -48,6 +48,22 @@ export function estadoEjecucion(e: Pick<Encargo, "historial" | "origenResultado"
     return { estado: "fallida", fecha: ultima.fecha, proveedor: resto.length ? proveedor : null, motivo: resto.length ? resto.join(": ") : ultima.nota };
   }
   return { estado: "completada", fecha: ultima.fecha, proveedor: e.origenResultado === "manual" ? null : e.origenResultado, motivo: "" };
+}
+
+/** Agrupa fallos consecutivos idénticos de la misma versión, conservando cada fecha. */
+export function executionGroups(entries: EntradaHistorial[]) {
+  const groups: { entry: EntradaHistorial; dates: string[] }[] = [];
+  for (const entry of entries) {
+    if (entry.accion !== "fallo" && entry.accion !== "generado") continue;
+    const previous = groups.at(-1);
+    if (entry.accion === "fallo" && previous?.entry.accion === "fallo" &&
+        entry.version === previous.entry.version && entry.nota === previous.entry.nota) {
+      previous.dates.push(entry.fecha);
+    } else {
+      groups.push({ entry, dates: [entry.fecha] });
+    }
+  }
+  return groups.reverse();
 }
 
 export type EstadoEntrega = "no_enviada" | "lista_para_descargar";

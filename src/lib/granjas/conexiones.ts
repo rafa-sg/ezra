@@ -8,6 +8,7 @@ import {
   baseRedireccion,
   ErrorProveedor,
   redireccion,
+  renovarYoutube,
   type CanalConexion,
   type Capacidad,
   type EstadoConexion,
@@ -303,6 +304,29 @@ export function guardarSecretoRenovado(ref: string, secreto: Secreto) {
   base()
     .prepare("update conexiones set token_cifrado = ?, expira = ?, actualizado = ? where id = ?")
     .run(cifrar(secreto), expiraConexion(secreto, secreto.expiraAcceso), ahoraIso(), f.id);
+}
+/** Renueva solo la credencial leída. Una reconexión concurrente tiene prioridad. */
+export async function accesoBusquedaYoutube(id: string) {
+  const fila = filaId(id);
+  if (!fila?.token_cifrado || fila.canal !== "youtube")
+    throw new WorkflowError("Conectá el canal de YouTube antes de buscar.", 409);
+  const original = descifrar<Secreto>(fila.token_cifrado);
+  try {
+    const nuevo = await renovarYoutube(original, solicitar);
+    transaccion(() => {
+      if (filaId(id)?.token_cifrado !== fila.token_cifrado)
+        throw new WorkflowError("La cuenta cambió durante la consulta. Confirmá de nuevo la búsqueda.", 409);
+      if (nuevo !== original) guardarSecretoRenovado(id, nuevo);
+    });
+    return nuevo;
+  } catch (error) {
+    if (error instanceof ErrorProveedor && error.tipo === "vencido") {
+      const fecha = ahoraIso();
+      base().prepare(`update conexiones set estado = 'vencida', ultimo_error = ?, ultimo_error_fecha = ?, actualizado = ?
+        where id = ? and token_cifrado = ?`).run(error.message, fecha, fecha, id, fila.token_cifrado);
+    }
+    throw error;
+  }
 }
 /** Secreto descifrado. Solo para adaptadores del servidor; nunca se envía al navegador. Acepta id o red. */
 export function secretoDe(ref: string): Secreto {

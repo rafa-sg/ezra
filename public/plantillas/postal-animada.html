@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="es-SV">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Postal animada · Estudio Spotmi</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f2eee6;
+      color: #253431;
+      font:
+        16px/1.45 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 930px;
+      margin: 3vh auto;
+      display: grid;
+      grid-template-columns: minmax(0, 350px) 1fr;
+      gap: clamp(20px, 5vw, 60px);
+      padding: 18px;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 8px 32px #26383022;
+    }
+    h1 {
+      font:
+        600 clamp(29px, 5vw, 46px)/1.1 Georgia,
+        serif;
+      margin: 15px 0;
+    }
+    label {
+      display: block;
+      margin: 16px 0;
+    }
+    input {
+      width: 100%;
+      font: inherit;
+      padding: 9px;
+      border: 1px solid #9fa9a4;
+      border-radius: 5px;
+    }
+    button {
+      padding: 10px 14px;
+      margin: 5px 4px 5px 0;
+      color: white;
+      background: #23594c;
+      border: 0;
+      border-radius: 6px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #c47b30;
+    }
+    small {
+      color: #54645c;
+    }
+    @media (max-width: 620px) {
+      main {
+        grid-template-columns: 1fr;
+        margin: 0;
+        gap: 8px;
+      }
+      canvas {
+        width: min(65vw, 270px);
+        margin: auto;
+      }
+    }
+  </style>
+  <main>
+    <canvas
+      width="720"
+      height="1280"
+      aria-label="Personaje ilustrado junto a un mapa en una mesa de trabajo"
+    ></canvas>
+    <section>
+      <h1>Postal animada</h1>
+      <p>
+        Un personaje, una mesa y un mapa. Editá los subtítulos para contar tu historia en tres
+        planos.
+      </p>
+      <label>Plano general<input maxlength="58" value="¿Adónde vamos hoy?" /></label>
+      <label>Detalle del mapa<input maxlength="58" value="Busquemos un lugar en el mapa." /></label>
+      <label>Cierre<input maxlength="58" value="¡Ya tenemos rumbo!" /></label>
+      <button id="play">Reproducir</button><button id="save">Exportar video</button>
+      <p role="status" id="status"></p>
+      <small>8 segundos · Vertical · Sin audio. La exportación se genera en este navegador.</small>
+    </section>
+  </main>
+  <script>
+    const canvas = document.querySelector("canvas"),
+      ctx = canvas.getContext("2d");
+    const inputs = Array.from(document.querySelectorAll("input")),
+      play = document.querySelector("#play"),
+      save = document.querySelector("#save"),
+      statusText = document.querySelector("#status");
+    const ink = "#302a33",
+      cream = "#f6e5ba",
+      mint = "#65ba9c",
+      berry = "#b75550",
+      fps = 30,
+      seconds = 8;
+    function path(points, fill, stroke = ink, width = 3) {
+      ctx.beginPath();
+      points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      if (fill) {
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+    }
+    function ellipse(x, y, rx, ry, fill, stroke = ink, w = 3) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.lineWidth = w;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+      }
+    }
+    function rect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    function curve(coords, color, width) {
+      ctx.beginPath();
+      ctx.moveTo(coords[0], coords[1]);
+      ctx.quadraticCurveTo(...coords.slice(2));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    function background(t) {
+      rect(-140, -160, 700, 980, "#edd9bb");
+      path(
+        [
+          [-70, 0],
+          [57, 23],
+          [57, 395],
+          [-70, 465],
+        ],
+        "#ba9b91",
+      );
+      path(
+        [
+          [57, 395],
+          [496, 395],
+          [500, 775],
+          [-95, 775],
+          [-70, 465],
+        ],
+        "#b78968",
+      );
+      for (let i = -4; i < 8; i++)
+        path(
+          [
+            [180 + i * 52, 397],
+            [180 + i * 122, 760],
+          ],
+          null,
+          "#946c56",
+          2,
+        );
+      rect(84, 60, 226, 176, ink);
+      rect(89, 65, 216, 166, "#afd3c3");
+      ellipse(239, 108, 24, 24, "#f9d57b", null);
+      path(
+        [
+          [89, 174],
+          [142, 114],
+          [165, 141],
+          [192, 123],
+          [244, 171],
+          [288, 130],
+          [305, 150],
+          [305, 228],
+          [89, 228],
+        ],
+        "#839f96",
+        null,
+      );
+      path(
+        [
+          [89, 191],
+          [134, 163],
+          [173, 177],
+          [216, 151],
+          [266, 176],
+          [305, 155],
+          [305, 229],
+          [89, 229],
+        ],
+        "#527c71",
+        null,
+      );
+      rect(193, 67, 4, 162, ink);
+      rect(80, 229, 235, 10, "#84664e");
+      rect(55, 394, 405, 6, "#6e5349");
+      for (let i = 0; i < 3; i++) {
+        const x = 259 + i * 14;
+        curve([x, 350, x - 11 + Math.sin(t + i) * 2, 326, x - 5, 314], "#587957", 3);
+      }
+      ellipse(255, 321, 12, 4, "#749466", null);
+      ellipse(283, 317, 10, 5, "#749466", null);
+      path(
+        [
+          [252, 343],
+          [297, 343],
+          [289, 374],
+          [258, 374],
+        ],
+        "#ca805e",
+      );
+    }
+    function person(t) {
+      ctx.save();
+      ctx.translate(149, 349 + Math.sin(t * 3) * 2);
+      path(
+        [
+          [-26, 18],
+          [-21, 91],
+          [-11, 91],
+          [-6, 36],
+          [9, 36],
+          [14, 91],
+          [26, 91],
+          [29, 17],
+        ],
+        "#42545f",
+      );
+      path(
+        [
+          [-43, 90],
+          [-18, 87],
+          [-10, 92],
+          [-11, 98],
+          [-44, 98],
+        ],
+        cream,
+      );
+      path(
+        [
+          [12, 91],
+          [24, 87],
+          [42, 94],
+          [40, 98],
+          [12, 98],
+        ],
+        cream,
+      );
+      path(
+        [
+          [-27, -62],
+          [-52, -28],
+          [-45, 15],
+          [-31, 13],
+          [-27, -10],
+          [-29, 25],
+          [30, 25],
+          [29, -23],
+          [43, -7],
+          [53, -16],
+          [29, -59],
+        ],
+        mint,
+      );
+      path(
+        [
+          [-9, -62],
+          [0, -37],
+          [13, -62],
+        ],
+        cream,
+      );
+      path(
+        [
+          [0, -37],
+          [0, 23],
+        ],
+        null,
+        "#367666",
+        2,
+      );
+      path(
+        [
+          [12, -51],
+          [-17, 24],
+        ],
+        null,
+        ink,
+        6,
+      );
+      path(
+        [
+          [-31, 1],
+          [-6, 4],
+          [-10, 27],
+          [-37, 24],
+        ],
+        "#d69052",
+      );
+      curve([39, -15, 61, -14, 63, -37 + Math.sin(t * 4) * 4], ink, 7);
+      ellipse(64, -39 + Math.sin(t * 4) * 4, 6, 8, "#c78e6f");
+      ellipse(0, -89, 34, 36, "#dcaa85");
+      ellipse(31, -88, 6, 9, "#dcaa85");
+      path(
+        [
+          [-34, -89],
+          [-39, -112],
+          [-26, -127],
+          [-2, -132],
+          [21, -122],
+          [30, -106],
+          [15, -107],
+          [5, -99],
+          [-3, -105],
+          [-17, -96],
+          [-25, -99],
+          [-28, -85],
+        ],
+        "#453840",
+      );
+      path(
+        [
+          [-41, -109],
+          [-29, -129],
+          [-24, -143],
+          [5, -147],
+          [27, -127],
+          [33, -113],
+          [46, -105],
+          [32, -101],
+          [-8, -110],
+        ],
+        "#e3a555",
+      );
+      path(
+        [
+          [-26, -127],
+          [24, -124],
+          [29, -116],
+          [-31, -120],
+        ],
+        "#926347",
+      );
+      const blink = t % 2.7 > 2.53 ? 1 : 3;
+      ellipse(-10, -88, 2.3, blink, ink, null);
+      ellipse(12, -87, 2.3, blink, ink, null);
+      curve([-5, -75, 4, -68, 12, -77], ink, 2.5);
+      ctx.restore();
+    }
+    function table() {
+      path(
+        [
+          [-64, 454],
+          [308, 426],
+          [431, 485],
+          [-63, 535],
+        ],
+        "#bb8057",
+      );
+      path(
+        [
+          [-63, 535],
+          [431, 485],
+          [431, 504],
+          [-63, 555],
+        ],
+        "#8a583f",
+      );
+      path(
+        [
+          [13, 550],
+          [28, 547],
+          [24, 671],
+          [12, 676],
+        ],
+        "#80553e",
+      );
+      path(
+        [
+          [325, 506],
+          [340, 504],
+          [344, 613],
+          [335, 616],
+        ],
+        "#80553e",
+      );
+    }
+    function map(t) {
+      ctx.save();
+      ctx.transform(1, -0.1, 0.36, 0.6, 83, 464);
+      path(
+        [
+          [0, 0],
+          [58, -4],
+          [108, 2],
+          [170, -3],
+          [172, 66],
+          [114, 72],
+          [55, 67],
+          [0, 73],
+        ],
+        "#f6edcc",
+      );
+      path(
+        [
+          [58, -4],
+          [55, 67],
+        ],
+        null,
+        "#b4b89c",
+        2,
+      );
+      path(
+        [
+          [108, 2],
+          [114, 72],
+        ],
+        null,
+        "#b4b89c",
+        2,
+      );
+      path(
+        [
+          [4, 38],
+          [25, 26],
+          [45, 29],
+          [61, 14],
+          [93, 21],
+          [123, 15],
+          [161, 4],
+          [164, 18],
+          [131, 28],
+          [98, 32],
+          [66, 28],
+          [48, 42],
+          [24, 38],
+          [4, 48],
+        ],
+        "#99bb9d",
+        null,
+      );
+      const route = [
+        [16, 58],
+        [40, 44],
+        [68, 51],
+        [95, 33],
+        [125, 43],
+        [145, 23],
+      ];
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.lineDashOffset = -t * 6;
+      path(route, null, berry, 3);
+      ctx.restore();
+      const y = 18 - 3 * Math.sin(t * 5);
+      path(
+        [
+          [137, y],
+          [153, y],
+          [145, 27],
+        ],
+        berry,
+        ink,
+        1.5,
+      );
+      ellipse(145, y - 2, 8, 8, berry, ink, 1.5);
+      ellipse(145, y - 2, 2.5, 2.5, cream, null);
+      ctx.restore();
+    }
+    function caption(text) {
+      ctx.font = "bold 23px system-ui,sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      let line = "",
+        lines = [];
+      for (const word of text.split(/\s+/)) {
+        const next = line ? line + " " + word : word;
+        if (line && ctx.measureText(next).width > 298) {
+          lines.push(line);
+          line = word;
+        } else line = next;
+      }
+      if (line) lines.push(line);
+      lines.forEach((s, i) => {
+        const y = 550 + (i - lines.length + 1) * 28;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = ink;
+        ctx.strokeText(s, 180, y, 310);
+        ctx.fillStyle = "#fffaf1";
+        ctx.fillText(s, 180, y, 310);
+      });
+    }
+    function draw(t) {
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      const shot = t < 2.6 ? 0 : t < 5.4 ? 1 : 2;
+      const local = t - [0, 2.6, 5.4][shot];
+      ctx.save();
+      const zoom = [1 + 0.032 * local, 2.2 + 0.075 * local, 1.29 + 0.018 * local][shot];
+      const centerX = [174 + local * 3, 167 + local * 5, 155][shot],
+        centerY = [320, 454, 305][shot];
+      ctx.translate(180, 320);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-centerX, -centerY);
+      background(t);
+      person(t);
+      table();
+      map(t);
+      ctx.restore();
+      caption(inputs[shot].value);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    let running = false;
+    function animate(onEnd) {
+      running = true;
+      play.disabled = true;
+      save.disabled = true;
+      inputs.forEach((i) => (i.disabled = true));
+      const start = performance.now();
+      function tick(now) {
+        const t = Math.min(seconds, (now - start) / 1000);
+        draw(t);
+        if (t < seconds) {
+          requestAnimationFrame(tick);
+        } else {
+          running = false;
+          play.disabled = false;
+          save.disabled = false;
+          inputs.forEach((i) => (i.disabled = false));
+          onEnd?.();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    play.onclick = () => {
+      if (!running) animate();
+    };
+    inputs.forEach((input, i) => (input.oninput = () => draw([1, 4, 6.3][i])));
+    save.onclick = () => {
+      if (!window.MediaRecorder || !canvas.captureStream) {
+        statusText.textContent =
+          "Este navegador no permite exportar. Abrí la plantilla en Chrome o Brave.";
+        return;
+      }
+      const type = [
+        "video/mp4;codecs=avc1.42001E",
+        "video/mp4",
+        "video/webm;codecs=vp9",
+        "video/webm",
+      ].find((m) => MediaRecorder.isTypeSupported(m));
+      if (!type) {
+        statusText.textContent = "Este navegador no ofrece un formato de video compatible.";
+        return;
+      }
+      let stream;
+      try {
+        draw(0);
+        stream = canvas.captureStream(fps);
+        const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 3500000 }),
+          parts = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data.size) parts.push(e.data);
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach((x) => x.stop());
+          const url = URL.createObjectURL(new Blob(parts, { type }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "postal-animada." + (type.includes("mp4") ? "mp4" : "webm");
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          statusText.textContent = "Video exportado.";
+        };
+        recorder.start();
+        statusText.textContent = "Exportando los tres planos…";
+        animate(() => recorder.stop());
+      } catch {
+        stream?.getTracks().forEach((x) => x.stop());
+        statusText.textContent = "No se pudo iniciar la exportación en este navegador.";
+      }
+    };
+    draw(0);
+  </script>
+</html>

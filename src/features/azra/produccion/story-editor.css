@@ -1,0 +1,94 @@
+.story-editor {
+  max-width: 58rem;
+  width: 100%;
+  align-self: center;
+}
+.story-editor :is(h2, p) {
+  margin: 0;
+}
+.story-editor h2 {
+  font-size: 1.4rem;
+}
+.story-editor p {
+  color: var(--ep-suave);
+  line-height: 1.5;
+}
+.story-editor fieldset,
+.story-result {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.story-editor label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+.story-editor :is(select, input, textarea, button) {
+  font: inherit;
+  color: inherit;
+  background: var(--ep-fondo);
+  border: 1px solid var(--ep-borde);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.story-editor textarea {
+  resize: vertical;
+}
+.story-editor :is(button, summary) {
+  cursor: pointer;
+}
+.story-editor button {
+  width: fit-content;
+}
+.story-editor button:disabled {
+  opacity: 0.55;
+}
+.story-editor details,
+.story-scene {
+  padding: 0.85rem;
+  border: 1px solid var(--ep-borde);
+  border-radius: 0.65rem;
+}
+.story-editor details[open] > * + *,
+.story-scene > * + * {
+  margin-top: 0.7rem;
+}
+.story-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+}
+.story-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.story-actions input[type="number"] {
+  width: 5rem;
+}
+.story-editor label.story-check {
+  display: flex;
+  align-items: center;
+}
+.story-editor video {
+  display: block;
+  width: min(100%, 16rem);
+  max-height: 26rem;
+  margin: 0.5rem 0;
+  background: #181821;
+}
+.story-editor a {
+  text-decoration: underline;
+}
+.story-editor :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

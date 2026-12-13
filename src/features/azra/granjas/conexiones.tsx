@@ -42,6 +42,11 @@ export function ConexionesGranjas({
   aviso: string | null;
 }) {
   const [datos, setDatos] = useState<ConexionesRespuesta | null>(null);
+  const loaded = datos !== null;
+  useEffect(() => {
+    if (loaded && window.location.hash === "#cuenta-youtube")
+      document.getElementById("cuenta-youtube")?.focus();
+  }, [loaded]);
   const [almacen, setAlmacen] = useState<Almacen | null>(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -120,12 +125,12 @@ export function ConexionesGranjas({
           const personales = cuentas.filter((c) => c.alcance === "personal");
           const error = [canal.errorCompartida, canal.errorPersonal].filter(Boolean).join(" · ");
           return (
-            <article className="ep-conexion eg-conexion" key={canal.canal}>
+            <article className="ep-conexion eg-conexion" key={canal.canal} id={`cuenta-${canal.canal}`} tabIndex={-1}>
               <div className="ep-conexion-icono"><LogoConexion id={canal.canal} /></div>
               <div className="eg-conexion-cuerpo">
                 <h3>
                   {nombres[canal.canal]}
-                  {cuentas.some(conectada) && <BadgeCheck size={17} className="cx-verificado" aria-label="Conectada" />}
+                  {cuentas.some(c => ["conectada_lectura", "conectada_publicacion", "restringida"].includes(c.estado)) && <BadgeCheck size={17} className="cx-verificado" aria-label="Conectada" />}
                 </h3>
                 <p className="eg-habilita">{g(`habilita_${canal.canal}`)}</p>
                 <p className="cx-meta">

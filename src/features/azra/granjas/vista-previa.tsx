@@ -91,6 +91,11 @@ export function VistaPrevia({
       </div>
 
       <div className="eg-canales-vista">
+        {vista.aprobada && !modificado && pieza.contenido.medios.length === 1 && pieza.contenido.medios[0].mime === "video/mp4" && (
+          <a className="ep-boton" href={`/api/granjas/medios/${pieza.contenido.medios[0].id}?${new URLSearchParams({ descargar: pieza.contenido.titulo || "video", pieza: pieza.id, version: String(pieza.version) })}`}>
+            Descargar MP4 aprobado · v{pieza.version}
+          </a>
+        )}
         {borrador.canales.map((c) => {
           const con = cuenta(c);
           return (

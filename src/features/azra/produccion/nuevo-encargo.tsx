@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
-import type { Agente, ContenidoEncargo } from "@/lib/produccion/modelo";
+import { proveedores, type Agente, type ContenidoEncargo } from "@/lib/produccion/modelo";
 import { periodosVirales, textoPedidoViral, type PeriodoViral } from "@/lib/produccion/virales-texto";
 
 type Tr = (c: string) => string;
@@ -101,7 +101,7 @@ export function NuevoEncargo({
     };
   }, [eventosElegidos, fuentes, instrucciones, destinos, titulo, proveedor, fecha, objetivo, periodo, tr]);
   const faltaInfo = virales ? instrucciones.trim().length < 2 : !contenido.encargo.trim() && !contenido.fuentes.length;
-  const costo = virales ? tr("ez_virales_costo") : proveedor === "gemini" ? tr("ez_det_costoGemini") : tr("ez_det_costoIntento");
+  const costo = virales ? tr("ez_virales_costo") : ["auto","openai","anthropic"].includes(proveedor) ? tr("p_apiCost") : proveedor === "gemini" ? tr("ez_det_costoGemini") : tr("ez_det_costoIntento");
   return (
     <form
       className="ez-nuevo"
@@ -231,7 +231,7 @@ export function NuevoEncargo({
         <label className="eg-campo">
           {tr("ez_det_ia")}
           <select value={proveedor} onChange={(e) => setProveedor(e.target.value as Proveedor)}>
-            {(["gemini", "astra", "claude"] as const).map((p) => (
+            {proveedores.map((p) => (
               <option key={p} value={p}>
                 {tr(`p_${p}`)}
                 {disponibles[p] ? "" : ` · ${tr("ez_nuevo_noDisponible")}`}

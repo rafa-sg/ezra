@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { WorkflowError } from "../workflow";
+import { base } from "./db";
 import {
   ErrorProveedor,
   leerJson,
@@ -236,6 +237,29 @@ export async function consultarYoutube(
 }
 export type MetricasYoutube = Awaited<ReturnType<typeof consultarYoutube>>;
 
+function withUploadVersions(data: MetricasYoutube, connectionId: string, fromCache: boolean) {
+  const videos = data.recientes;
+  const versions = new Map<string, number>();
+  if (videos?.length) {
+    // El mismo contenido puede aparecer en dos revisiones. Solo se atribuye una coincidencia inequívoca.
+    const rows = base().prepare(`
+      select r.remoto_id as videoId, min(v.version) as version
+      from recibos r
+      join pieza_versiones v on v.pieza_id = r.pieza_id and v.hash = r.hash and v.creado <= r.creado
+      where r.canal = 'youtube' and r.conexion_id = ? and r.cuenta_id = ?
+        and r.estado in ('borrador_subido', 'publicado')
+        and r.remoto_id in (select value from json_each(?))
+      group by r.remoto_id having count(*) = 1
+    `).all(connectionId, data.canal.id, JSON.stringify(videos.map(video => video.id)));
+    for (const row of rows) versions.set(String(row.videoId), Number(row.version));
+  }
+  return {
+    ...data,
+    desdeCache: fromCache,
+    recientes: videos?.map(video => ({ ...video, uploadVersion: versions.get(video.id) ?? null })) ?? null,
+  };
+}
+
 /** Caché por conexión (id de Ezra), solo en memoria. */
 const cache = new Map<string, { revision: string | null; datos: MetricasYoutube }>();
 /** Al desconectar YouTube no queda nada del canal en memoria (sin id: se olvidan todos). */
@@ -257,7 +281,7 @@ export async function metricasYoutube(conexionId: string, forzar: boolean) {
     guardada.revision === conexion.verificado &&
     Date.now() - Date.parse(guardada.datos.leido) < 15 * 60_000
   )
-    return { ...guardada.datos, desdeCache: true };
+    return withUploadVersions(guardada.datos, conexionId, true);
   const actual = await renovarYoutube(original, solicitarRed);
   if (actual !== original && secretoDe(conexionId).acceso === original.acceso)
     guardarSecretoRenovado(conexionId, actual);
@@ -267,5 +291,33 @@ export async function metricasYoutube(conexionId: string, forzar: boolean) {
   if (vigente.identidad?.id !== id || vigente.verificado !== conexion.verificado)
     throw new WorkflowError("La conexión de YouTube cambió. Recarga la página.", 409);
   cache.set(conexionId, { revision: conexion.verificado, datos });
-  return { ...datos, desdeCache: false };
+  return withUploadVersions(datos, conexionId, false);
+}
+
+/** Verificación bajo demanda, también para videos fuera de la lista de los doce recientes. */
+export async function readOwnedVideo(connectionId: string, videoId: string) {
+  const connection = leerConexionId(connectionId);
+  const channelId = connection.identidad?.id;
+  if (connection.canal !== "youtube" || !channelId) throw new WorkflowError("Seleccioná un canal conectado.", 404);
+  const original = secretoDe(connectionId);
+  const token = await renovarYoutube(original, solicitarRed);
+  const checkConnection = () => {
+    const current = leerConexionId(connectionId);
+    if (current.identidad?.id !== channelId || current.verificado !== connection.verificado)
+      throw new WorkflowError("La conexión cambió. Volvé a seleccionar el canal.", 409);
+  };
+  checkConnection();
+  if (token !== original && secretoDe(connectionId).acceso === original.acceso) guardarSecretoRenovado(connectionId, token);
+  const headers = { Authorization: `Bearer ${token.acceso}` };
+  const channels = await leerJson(solicitarRed, `${youtubeApi}/channels?part=id&mine=true`, { headers });
+  if (!z.object({ items: z.array(z.object({ id: z.string() })) }).parse(channels).items.some(c => c.id === channelId))
+    throw new WorkflowError("Google no confirmó la identidad del canal conectado.", 409);
+  const query = new URLSearchParams({ part: "snippet,statistics,status", id: idVideo.parse(videoId) });
+  const response = await leerJson(solicitarRed, `${youtubeApi}/videos?${query}`, { headers });
+  const video = peticionVideos.parse(response).items.find(item => item.id === videoId && item.snippet.channelId === channelId);
+  checkConnection();
+  if (!video) throw new WorkflowError("YouTube no encontró ese video en el canal seleccionado.", 422);
+  return { channelId, videoId, title: video.snippet.title || videoId, visibility: video.status.privacyStatus,
+    views: numero(video.statistics.viewCount), likes: numero(video.statistics.likeCount),
+    comments: numero(video.statistics.commentCount), measuredAt: new Date().toISOString() };
 }

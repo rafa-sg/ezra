@@ -4,6 +4,7 @@ import { apiError } from "@/lib/http";
 import { WorkflowError } from "@/lib/workflow";
 import { leerProduccion } from "@/lib/produccion/almacen";
 import { construirEncargo } from "@/lib/produccion/modelo";
+import { recordAssignmentExport } from "@/lib/granjas/approved-exports";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
@@ -24,7 +25,10 @@ export async function GET(request: Request) {
         `${encargo.estado === "aprobado" ? "VERSIÓN APROBADA" : "BORRADOR SIN APROBAR"}\nEl paquete contiene texto y referencias a medios; no descarga imágenes ajenas ni incluye un video renderizado.\nLa fecha prevista se interpreta en America/El_Salvador. No programa ni publica en ninguna red.\nUsa encargo.md con el proveedor elegido y pega el resultado en Ezra para revisarlo.\n`,
       );
     }
-    return new Response(new Uint8Array(await zip.generateAsync({ type: "uint8array" })), {
+    const bytes = new Uint8Array(await zip.generateAsync({ type: "uint8array" }));
+    const exported = produccion.encargos.find(e => e.id === id);
+    if (exported) recordAssignmentExport(exported);
+    return new Response(bytes, {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition": `attachment; filename="spotmi-${id ? "encargo" : "respaldo-produccion"}.zip"`,

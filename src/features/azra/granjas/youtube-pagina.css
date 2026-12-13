@@ -97,3 +97,11 @@
   gap: 12px;
   font-size: 13px;
 }
+
+.azra .ez-yt-manual { padding: 1rem; min-width: 0; }
+.azra .ez-yt-manual form, .azra .ez-yt-manual label:not(.ep-checkbox) { display: grid; gap: .5rem; }
+.azra .ez-yt-manual form { gap: .85rem; }
+.azra .ez-yt-manual :is(select, input[type=url]) { width: 100%; min-width: 0; padding: .55rem; font: inherit; }
+.azra .ez-yt-manual article { margin-top: 1rem; border-top: 1px solid var(--ep-borde); overflow-wrap: anywhere; }
+.azra .ez-yt-manual article button { display: block; margin-top: .5rem; }
+.azra .ez-yt-manual button { justify-self: start; }

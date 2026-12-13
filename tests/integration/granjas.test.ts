@@ -69,13 +69,25 @@ test(
       assert.equal((await pedir("/api/granjas")).status, 401);
       // Mesa por fases: las nuevas rutas también comprueban sesión y revisión.
       assert.equal((await pedir("/api/radar/proyectos")).status, 401);
-      const projectDraft = { title: "Proyecto de integración", script: { titulo: "Proyecto de integración", gancho0a3s: "Mira este proyecto", duracionTotalSegundos: 5, escenas: [{ numero: 1, segundos: 5, narracion: "Hola", promptVisual: "Viñedo" }] }, character: { name: "Rodrigo", mediaIds: [] }, sceneMedia: [null] };
+      const stories = "/api/radar/historias";
+      assert.equal((await pedir(stories)).status, 401);
+      const initialStories = await (await pedir(stories, admin)).json();
+      assert.deepEqual(initialStories, { clips: [], revision: 0, story: null });
+      const story = { title: "Historia de prueba", style: "cartoon", scenes: [{ text: "Primera escena", seconds: 1, setting: "city" }], clipId: null, offset: 0 };
+      const saveStory = { method: "PUT", body: JSON.stringify({ story, revision: 0 }) };
+      assert.equal((await pedir(stories, admin, saveStory)).status, 200);
+      assert.equal((await pedir(stories, admin, saveStory)).status, 409);
+      assert.deepEqual((await (await pedir(stories, admin)).json()).story, story);
+      assert.equal((await pedir(stories, "", { method: "POST", body: JSON.stringify(story) })).status, 401);
+      assert.equal((await pedir(stories, admin, { method: "POST", body: JSON.stringify({ ...story, scenes: [] }) })).status, 422);
+      const projectDraft = { provider: "openai", title: "Proyecto de integración", script: { titulo: "Proyecto de integración", gancho0a3s: "Mira este proyecto", duracionTotalSegundos: 5, escenas: [{ numero: 1, segundos: 5, narracion: "Hola", promptVisual: "Viñedo" }] }, character: { name: "Rodrigo", mediaIds: [] }, sceneMedia: [null] };
       const projectRequest = { revision: 0, draft: projectDraft };
       assert.equal((await pedir("/api/radar/proyectos", "", { method: "POST", body: JSON.stringify(projectRequest) })).status, 401);
       const projectResponse = await pedir("/api/radar/proyectos", admin, { method: "POST", body: JSON.stringify(projectRequest) });
       assert.equal(projectResponse.status, 200);
       const savedProject = await projectResponse.json();
       assert.equal(savedProject.project.character.name, "Rodrigo");
+      assert.equal(savedProject.project.provider, "openai");
       assert.equal((await pedir("/api/radar/proyectos", admin, { method: "POST", body: JSON.stringify(projectRequest) })).status, 409);
       assert.equal((await (await pedir("/api/radar/proyectos", admin)).json()).projects.length, 1);
       assert.equal((await pedir("/api/radar/tendencias?region=SV")).status, 401);

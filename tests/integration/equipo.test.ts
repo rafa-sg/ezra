@@ -133,10 +133,14 @@ test("equipo: solo por invitación, roles y secciones comprobados en el servidor
     const deSocia = await (await pedir("/api/granjas/conexiones", socia)).json();
     assert.ok(deSocia.conexiones.some((c: { id: string; propia: boolean }) => c.id === personal && c.propia));
     assert.doesNotMatch(JSON.stringify(deSocia), /CIFRADO-SECRETO|token_cifrado/);
+    const manual = "/api/granjas/youtube/vinculos";
+    assert.equal((await pedir(manual + "?conexion=" + personal, socia)).status, 200);
     for (const intruso of [socio, dueno]) {
       const lista = await (await pedir("/api/granjas/conexiones", intruso)).json();
       assert.ok(!lista.conexiones.some((c: { id: string }) => c.id === personal), "no aparece para otros");
       assert.equal((await pedir(`/api/granjas/youtube?conexion=${personal}`, intruso)).status, 404);
+      assert.equal((await pedir(manual + "?conexion=" + personal, intruso)).status, 404);
+      assert.equal((await post(manual, intruso, { action: "measure", connection: personal, videoId: "abcdefghijk" })).status, 404);
       for (const accion of ["verificar", "desconectar"])
         assert.equal((await post("/api/granjas/conexiones", intruso, { accion, id: personal })).status, 404, accion);
     }

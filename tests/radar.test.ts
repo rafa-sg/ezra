@@ -261,3 +261,54 @@ test("render del Laboratorio con ffmpeg: imagen en la escena 1, fondo liso en la
   assert.equal(video.licencia, "Imagen IA de prueba");
   assert.equal(video.generado, true);
 });
+
+test("Radar: invalid_grant marca el canal compartido, evita reintentos y permite rastrear tras reconectar", async () => {
+  const connections = await import("../src/lib/granjas/conexiones");
+  const { estadoConectoresRedes } = await import("../src/lib/radar/multired");
+  process.env.YOUTUBE_CLIENT_ID = "test";
+  process.env.YOUTUBE_CLIENT_SECRET = "test";
+  const niche = almacen.crearNicho({ nombre: "black clover" });
+  const authorize = async () => {
+    const url = new URL(connections.iniciarOAuth("youtube", "test-owner"));
+    return connections.completarOAuth("youtube", { estado: url.searchParams.get("state"), usuario: "test-owner", error: null, codigo: "test" });
+  };
+  let rejected = false;
+  let requests = 0;
+  let searches = 0;
+  connections.usarRedDePrueba(async url => {
+    if (url.endsWith("/token")) {
+      requests++;
+      return rejected ? Response.json({ error: "invalid_grant" }, { status: 400 }) :
+        Response.json({ access_token: "test", refresh_token: "test-refresh", expires_in: 3600 });
+    }
+    if (url.includes("/channels?")) return Response.json({ items: [{ id: "UC-test", snippet: { title: "Canal" } }] });
+    if (url.includes("/search?")) {
+      searches++;
+      assert.equal(new URL(url).searchParams.get("q"), "black clover");
+      return Response.json({ items: [{ id: { videoId: "AbCdEf01234" } }] });
+    }
+    assert.ok(url.includes("/videos?"));
+    return Response.json({ items: [{ id: "AbCdEf01234", snippet: { title: "Prueba", publishedAt: ahora.toISOString() }, statistics: { viewCount: "10" } }] });
+  });
+  const scan = () => diario.cicloRadar({ nichoId: niche.id, purgar: false, ahora });
+  try {
+    const channel = await authorize();
+    connections.guardarSecretoRenovado(channel.id!, { acceso: "old", refresco: "test", expiraAcceso: "2000-01-01T00:00:00Z" });
+    rejected = true;
+    const failed = await scan();
+    assert.equal(failed.recolectados, 0);
+    assert.match(failed.errores[0].mensaje, /autorizar el canal compartido/);
+    assert.equal(estadoConectoresRedes().youtube.conectado, false);
+    assert.equal(estadoConectoresRedes().youtube.requiereReconexion, true);
+    await scan();
+    assert.equal(requests, 2);
+    assert.equal(searches, 0);
+    rejected = false;
+    assert.equal((await authorize()).id, channel.id);
+    assert.equal(estadoConectoresRedes().youtube.conectado, true);
+    const recovered = await scan();
+    assert.deepEqual(recovered.errores, []);
+    assert.equal(recovered.recolectados, 1);
+    assert.equal(almacen.listarVideos({ nichoId: niche.id })[0].titulo, "Prueba");
+  } finally { connections.usarRedDePrueba(undefined); }
+});

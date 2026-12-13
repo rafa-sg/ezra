@@ -14,6 +14,14 @@ Guía paso a paso para el propietario. Todo se hace en **esta Mac**, con Ezra ab
 - Las claves de cada red van en archivos privados de esta carpeta (`.env.meta.local` o `.env.local`),
   **nunca en el chat**. Después de editarlos, reinicia Ezra (Ctrl+C en la Terminal y `npm run dev`).
 
+## Agregar varias cuentas y dirigirles una historia
+
+1. En el estudio, abrí **Conexiones → Cuentas para publicar**. Elegí Instagram, Facebook, TikTok o YouTube. Si la tarjeta indica que falta configuración, **Ver guía** muestra los datos y la dirección de regreso que necesita esa red.
+2. Elegí **Conectar cuenta compartida** si administrás una marca con tus socios, o **Conectar cuenta personal** si solo vos vas a usarla. Autorizá la identidad correcta en la pantalla de la propia red. Para Facebook, seleccioná la Página.
+3. De vuelta en Ezra, comprobá el nombre y pulsá **Verificar**. Para una segunda cuenta de la misma red, usá **Agregar otra compartida** o **Agregar otra personal** y elegí la otra identidad en el proveedor.
+4. En **Laboratorio → Historias animadas**, creá el video, elegí las redes y pulsá **Enviar a revisión**. Abrí la revisión, reproducí la versión y aprobala cuando estés conforme. En los destinos de la pieza podés elegir varias cuentas verificadas por nombre, incluso de una misma red. Para una entrega real hace falta tu autorización expresa con `PUBLICAR`.
+5. Ezra entrega el video de Instagram como Reel, el de Facebook a una Página, el de TikTok a tu bandeja y el de YouTube en privado. Para subirlo como Historia de 24 horas, descargá el MP4 y elegí Historia en la aplicación de la red.
+
 ## Estado al 21 de noviembre de 2026
 
 | Red | Estado | Lo que falta |
@@ -103,8 +111,9 @@ en el mismo proyecto de Google Cloud y pulsa **Autorizar métricas** en Ezra. Go
 lectura a Analytics. La gráfica indica hasta qué día hay datos procesados por YouTube.
 
 Ezra sube con el **título de la pieza** y, como descripción, el texto de Instagram (o el de Facebook),
-siempre en **privado**. Mientras el proyecto de Google no pase la auditoría de YouTube, Google también
-deja privados los videos subidos por API. La cuota gratuita de Google alcanza para unas 6 subidas al día.
+siempre en **privado**. Ezra envía esa opción explícitamente. Desde el 2 de noviembre de 2026,
+Google permite otras visibilidades en proyectos sin auditar. Consultá la cuota asignada en Google
+Cloud y revisá el video en YouTube Studio. [Historial oficial de la API](https://developers.google.com/youtube/data/revision_history)
 
 ## 4. Instagram · ya conectada
 

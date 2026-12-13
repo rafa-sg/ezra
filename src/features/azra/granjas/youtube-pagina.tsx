@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Eye, Heart, MessageCircle, Play, RefreshCw } from "lucide-react";
-import type { MetricasYoutube } from "@/lib/granjas/youtube-metricas";
+import type { metricasYoutube } from "@/lib/granjas/youtube-metricas";
 import type { CuentaApp } from "../produccion/apps";
+import { ManualYoutube } from "./youtube-manual";
 import { pedir } from "./cliente";
 import "./instagram-pagina.css";
 import "./youtube-pagina.css";
 
-type Datos = MetricasYoutube & { desdeCache: boolean };
+type Datos = Awaited<ReturnType<typeof metricasYoutube>>;
 const periodos = [7, 28, 90] as const;
 const diaMs = 86_400_000;
 const horaFecha = (dia: string) => Date.parse(`${dia}T12:00:00Z`);
@@ -150,6 +151,7 @@ export function PaginaYoutube({
       {!datos && !error && (
         <p role="status">{t("Leyendo el canal de YouTube…", "Reading the YouTube channel…")}</p>
       )}
+      <ManualYoutube key={cuenta.conexionId} connection={cuenta.conexionId} locale={locale} />
       {registro && (
         <section className="ez-ig-metricas" aria-labelledby="ez-yt-metricas">
           <div className="ez-tablero-cabecera">
@@ -297,6 +299,9 @@ export function PaginaYoutube({
                     </span>
                     <span className="ez-yt-video-texto">
                       <strong>{video.titulo}</strong>
+                      {video.uploadVersion != null && (
+                        <small>{t("Subido desde Ezra · versión", "Uploaded from Ezra · version")} {video.uploadVersion}</small>
+                      )}
                       {video.fecha && <small>{fecha(video.fecha)}</small>}
                       <span className="ez-yt-video-metricas">
                         <span title={t("Visualizaciones", "Views")}>

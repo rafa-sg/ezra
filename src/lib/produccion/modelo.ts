@@ -20,7 +20,7 @@ export const agentes = [
   "virales",
 ] as const;
 export const canales = ["spotmi", "instagram", "tiktok", "facebook", "youtube"] as const;
-export const proveedores = ["astra", "claude", "gemini"] as const;
+export const proveedores = ["astra", "claude", "gemini", "anthropic", "openai", "auto"] as const;
 export const estados = ["pendiente", "preparando", "revision", "aprobado", "rechazado"] as const;
 export const enlaceSeguro = z
   .string()
@@ -102,7 +102,7 @@ export const encargoSchema = contenidoEncargoSchema.extend({
   comprobaciones: z.object({ hechos: z.boolean(), derechos: z.boolean(), marca: z.boolean() }),
   creado: z.string().datetime(),
   actualizado: z.string().datetime(),
-  origenResultado: z.enum(["manual", "gemini", "astra", "claude", "youtube"]).default("manual"),
+  origenResultado: z.enum(["manual", "gemini", "astra", "claude", "openai", "anthropic", "youtube"]).default("manual"),
   /** Solo «Videos virales»: la lista ordenable; se vacía si se edita el pedido. */
   videos: z.array(videoViralSchema).max(50).default([]),
   /** Cuándo se consultó YouTube para «videos» (los datos de terceros se borran a los 30 días). */

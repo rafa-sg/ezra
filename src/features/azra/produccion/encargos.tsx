@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowUpRight, Copy, Download, LayoutGrid, List, Pencil, Pin, RotateCcw, Search, X } from "lucide-react";
-import type { Encargo } from "@/lib/produccion/modelo";
-import { estadoEditorial, estadoEjecucion, estadoEntrega, etapa, tipoResultado, type EstadoEditorial } from "@/lib/produccion/resumen-encargo";
+import { construirEncargo, type Encargo } from "@/lib/produccion/modelo";
+import { executionGroups, estadoEditorial, estadoEjecucion, estadoEntrega, etapa, tipoResultado, type EstadoEditorial } from "@/lib/produccion/resumen-encargo";
 import type { RelacionesEncargo } from "@/lib/produccion/relaciones";
+import { leerCuentaActiva, type CuentaApp } from "./apps";
 import { RankingVirales } from "./virales";
 import { caducidadVirales, fechaConsultaVirales } from "@/lib/produccion/virales-texto";
 import { haceCuanto } from "./tiempo";
@@ -11,7 +12,7 @@ import "./encargos.css";
 
 type Tr = (c: string) => string;
 export type AccionEncargo =
-  | { tipo: "ejecutar"; id: string }
+  | { tipo: "ejecutar"; id: string; conexionId?: string }
   | { tipo: "estado"; id: string; estado: Encargo["estado"]; comprobaciones: Encargo["comprobaciones"] }
   | { tipo: "cambios"; id: string; nota: string }
   | { tipo: "rechazar"; id: string; motivo: string }
@@ -169,6 +170,8 @@ export function DetalleEncargo({
   ocupado,
   ejecutando,
   usosRestantes,
+  youtubeAccounts,
+  refreshAccounts,
   onAccion,
   onEditar,
   onCerrar,
@@ -180,6 +183,8 @@ export function DetalleEncargo({
   ocupado: boolean;
   ejecutando: boolean;
   usosRestantes: number | null;
+  youtubeAccounts?: CuentaApp[] | null;
+  refreshAccounts?: () => void;
   onAccion: (a: AccionEncargo) => void;
   onEditar: (e: Encargo) => void;
   onCerrar: () => void;
@@ -208,15 +213,26 @@ export function DetalleEncargo({
   const ed = estadoEditorial(e);
   const ej = estadoEjecucion(e);
   const et = etapa(e);
-  const ejecuciones = (e.historial ?? []).filter((h) => h.accion === "generado" || h.accion === "fallo").reverse();
+  const ejecuciones = executionGroups(e.historial ?? []);
+  const totalEjecuciones = ejecuciones.reduce((total, group) => total + group.dates.length, 0);
   const versiones = (e.historial ?? []).filter((h) => ["creado", "editado", "revision", "cambios", "aprobado", "rechazado"].includes(h.accion)).reverse();
   const virales = e.agente === "virales";
-  const costo = virales ? tr("ez_virales_costo") : e.proveedor === "gemini" ? tr("ez_det_costoGemini") : `${tr("ez_det_costoIntento")}${usosRestantes !== null ? ` (${tr("ez_det_quedan").replace("{n}", String(usosRestantes))})` : ""}`;
-  const descargar = () => {
-    const blob = new Blob([`${e.titulo}\n\n${e.resultado}`], { type: "text/plain;charset=utf-8" });
+  const [chosenChannel, setChosenChannel] = useState(() => virales ? leerCuentaActiva("youtube") : null);
+  const selectedChannel = chosenChannel ?? youtubeAccounts?.find(c => c.alcance === "compartida")?.conexionId ?? youtubeAccounts?.[0]?.conexionId;
+  const channel = youtubeAccounts?.find(c => c.conexionId === selectedChannel);
+  const needsChannel = virales && youtubeAccounts !== undefined && !channel;
+  const legacyFailure = (reason: string) => virales && reason === "La plataforma rechazó la solicitud: 400";
+  useEffect(() => {
+    if (!virales || !refreshAccounts) return;
+    window.addEventListener("focus", refreshAccounts);
+    return () => window.removeEventListener("focus", refreshAccounts);
+  }, [virales, refreshAccounts]);
+  const costo = virales ? tr("ez_virales_costo") : ["auto","openai","anthropic"].includes(e.proveedor) ? tr("p_apiCost") : e.proveedor === "gemini" ? tr("ez_det_costoGemini") : `${tr("ez_det_costoIntento")}${usosRestantes !== null ? ` (${tr("ez_det_quedan").replace("{n}", String(usosRestantes))})` : ""}`;
+  const descargar = (instrucciones = false) => {
+    const blob = new Blob([instrucciones ? construirEncargo(e) : `${e.titulo}\n\n${e.resultado}`], { type: "text/plain;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${e.titulo.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").slice(0, 60)}-v${e.version}.txt`;
+    a.download = `${e.titulo.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").slice(0, 60)}-v${e.version}${instrucciones ? "-instrucciones" : ""}.txt`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -230,12 +246,23 @@ export function DetalleEncargo({
   };
   const ejecutarBloque = (etiqueta: string) => (
     <div className="ez-det-ejecutar">
+      {virales && youtubeAccounts !== undefined && (
+        <label className="eg-campo">
+          {tr("ez_virales_canal")}
+          <select value={channel?.conexionId ?? ""} disabled={ocupado || ejecutando || !youtubeAccounts?.length}
+            onChange={event => { setChosenChannel(event.target.value); setConfirmar(false); }}>
+            {!channel && <option value="">{tr(youtubeAccounts === null ? "p_cargando" : youtubeAccounts.length ? "ez_virales_elegir" : "ez_virales_sinCanal")}</option>}
+            {youtubeAccounts?.map(c => <option key={c.conexionId} value={c.conexionId}>{c.nombre} · {tr(c.alcance === "personal" ? "ez_virales_personal" : "ez_virales_compartida")}</option>)}
+          </select>
+        </label>
+      )}
+      {virales && refreshAccounts && <a className="ez-boton-blanco" href="?seccion=conexiones#cuenta-youtube" target="_blank" rel="noopener noreferrer">{tr("ez_virales_conexion")}</a>}
       <label className="ep-checkbox">
-        <input type="checkbox" checked={confirmar} onChange={(x) => setConfirmar(x.target.checked)} />
+        <input type="checkbox" disabled={needsChannel} checked={confirmar} onChange={(x) => setConfirmar(x.target.checked)} />
         {virales ? tr("ez_virales_confirmar") : tr("ez_det_confirmar").replace("{ia}", tr(`p_${e.proveedor}`))} {costo}.
       </label>
       <div className="ep-acciones">
-        <button className="ez-boton-negro" disabled={!confirmar || ocupado || ejecutando} onClick={() => onAccion({ tipo: "ejecutar", id: e.id })}>
+        <button className="ez-boton-negro" disabled={!confirmar || ocupado || ejecutando || needsChannel} onClick={() => { setConfirmar(false); onAccion({ tipo: "ejecutar", id: e.id, conexionId: virales ? channel?.conexionId : undefined }); }}>
           {ejecutando ? tr("ez_enc_ejecutandose") : etiqueta}
         </button>
         <button className="ez-boton-blanco" onClick={() => onEditar(e)}>
@@ -277,13 +304,13 @@ export function DetalleEncargo({
                   <button className="ez-boton-blanco" onClick={() => void copiar()}>
                     <Copy size={14} aria-hidden="true" /> {copiado ? tr("p_copiado") : tr("ez_det_copiar")}
                   </button>
-                  <button className="ez-boton-blanco" onClick={descargar}>
+                  <button className="ez-boton-blanco" onClick={() => descargar()}>
                     <Download size={14} aria-hidden="true" /> {tr("ez_det_descargar")}
                   </button>
                 </div>
               </>
             ) : (
-              <p className="ez-vacio">{tr("ez_det_sinResultado")}</p>
+              <p className="ez-vacio">{tr(virales ? "ez_virales_sinResultado" : "ez_det_sinResultado")}</p>
             )}
           </Seccion>
 
@@ -356,7 +383,7 @@ export function DetalleEncargo({
                 <AlertTriangle size={16} aria-hidden="true" />
                 <div>
                   <strong>{tr("ez_det_fallo")}</strong>
-                  <p>{ej.motivo}</p>
+                  <p>{legacyFailure(ej.motivo) ? tr("ez_virales_400Anterior") : ej.motivo}</p>
                   <p className="ep-nota">{e.resultado.trim() ? tr("ez_det_falloConservado") : tr("ez_det_falloSinResultado")}</p>
                 </div>
               </div>
@@ -392,7 +419,7 @@ export function DetalleEncargo({
             )}
             {(et.accion === "planificar" || et.accion === "exportar") && (
               <div className="ez-det-revisar">
-                <button className="ez-boton-negro" onClick={descargar}>
+                <button className="ez-boton-negro" onClick={() => descargar()}>
                   <Download size={14} aria-hidden="true" /> {tr("ez_det_descargar")}
                 </button>
                 <label className="eg-campo">
@@ -443,16 +470,21 @@ export function DetalleEncargo({
             <p className="ep-nota">{tr("ez_det_entregaManual")}</p>
           </Seccion>
 
-          <Seccion titulo={`${tr("ez_det_ejecuciones")} (${ejecuciones.length})`}>
+          <Seccion titulo={`${tr("ez_det_ejecuciones")} (${totalEjecuciones})`}>
             {ejecuciones.length ? (
               <ul className="ez-det-lista">
-                {ejecuciones.map((h, i) => (
+                {ejecuciones.map(({ entry: h, dates }, i) => (
                   <li key={`${h.fecha}-${i}`} className={h.accion === "fallo" ? "ez-det-error" : ""}>
                     {h.accion === "fallo" ? tr("ez_enc_fallida") : tr("ez_det_entregada")} · v{h.version}
                     <small>
-                      {fecha(h.fecha)}
+                      {fecha(dates[dates.length - 1])}
                       {h.nota ? ` · ${h.nota}` : ""}
                     </small>
+                    {dates.length > 1 && (
+                      <details><summary>{tr("ez_virales_intentos").replace("{n}", String(dates.length))}</summary>
+                        <ul>{dates.map((date, index) => <li key={index}><time dateTime={date}>{fecha(date)}</time></li>)}</ul>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -479,6 +511,7 @@ export function DetalleEncargo({
             )}
           </Seccion>
 
+          <button type="button" className="ep-boton" onClick={() => descargar(true)}><Download size={14} />{tr("p_manualExport")}</button>
           <Seccion titulo={tr("ez_det_tecnico")} secundaria>
             <dl className="ez-det-datos ez-det-tecnico">
               <div>
@@ -486,9 +519,9 @@ export function DetalleEncargo({
                 <dd>{tr(`p_${e.agente}_titulo`)}</dd>
               </div>
               <div>
-                <dt>{tr("ez_det_ia")}</dt>
+                <dt>{virales ? "Servicio" : tr("ez_det_ia")}</dt>
                 <dd>
-                  {tr(`p_${e.proveedor}`)}
+                  {virales ? "YouTube" : tr(`p_${e.proveedor}`)}
                   {ej.proveedor && ej.estado === "completada" ? ` · ${tr("ez_det_ultimaPor")} ${ej.proveedor}` : ""}
                 </dd>
               </div>
@@ -500,6 +533,7 @@ export function DetalleEncargo({
                 <dt>{tr("ez_det_actualizado")}</dt>
                 <dd>{fecha(e.actualizado)}</dd>
               </div>
+              {ej.estado === "fallida" && <div><dt>{tr("ez_det_fallo")}</dt><dd>{ej.proveedor} · {ej.motivo}</dd></div>}
               {e.dependencia && (
                 <div>
                   <dt>{tr("ez_det_dependeDe")}</dt>

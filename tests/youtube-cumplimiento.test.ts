@@ -28,6 +28,65 @@ before(async () => {
 });
 
 const DIA = 24 * 3600 * 1000;
+test("la ficha de YouTube atribuye un video público al envío confirmado de la misma cuenta y versión", async (t) => {
+  const { metricasYoutube } = await import("../src/lib/granjas/youtube-metricas");
+  const { cifrar } = await import("../src/lib/granjas/cripto");
+  const local = db.base();
+  const farm = almacen.crearDesdeReceta("clips");
+  const connection = crypto.randomUUID();
+  const channel = "UCfixture";
+  const videoId = "a1234567890";
+  const otherId = "b1234567890";
+  const date = "2026-11-20T12:00:00Z";
+  local.prepare(`insert into conexiones (id, canal, cuenta_id, alcance, estado, identidad, token_cifrado, creado, actualizado)
+    values (?, 'youtube', ?, 'compartida', 'restringida', ?, ?, ?, ?)`)
+    .run(connection, channel, JSON.stringify({ id: channel, nombre: "Canal" }), cifrar({ acceso: "prueba" }), date, date);
+  local.prepare(`insert into piezas (id, granja_id, version, contenido, hash, creado, actualizado)
+    values ('piece', ?, 2, '{}', 'edit', ?, ?)`).run(farm.id, date, date);
+  local.prepare("insert into pieza_versiones values ('piece', 1, '{}', 'original', ?)").run(date);
+  local.prepare("insert into pieza_versiones values ('piece', 2, '{}', 'edit', ?)").run(date);
+  local.prepare(`insert into autorizaciones (id, pieza_id, hash, destinos, estado, usuario, creado, expira)
+    values ('auth', 'piece', 'original', '[]', 'usada', 'fixture', ?, ?)`).run(date, date);
+  local.prepare(`insert into recibos (id, autorizacion_id, pieza_id, hash, canal, conexion_id, cuenta_id, cuenta_nombre,
+    clave_idempotencia, estado, remoto_id, creado, actualizado)
+    values ('receipt', 'auth', 'piece', 'original', 'youtube', ?, ?, 'Canal', 'key', 'procesando', ?, ?, ?)`)
+    .run(connection, channel, videoId, date, date);
+  let calls = 0;
+  conexiones.usarRedDePrueba(async (url) => {
+    calls++;
+    switch (new URL(url).pathname) {
+      case "/youtube/v3/channels":
+        return Response.json({ items: [{ id: channel, snippet: {}, statistics: { videoCount: "2" },
+          contentDetails: { relatedPlaylists: { uploads: "playlist" } } }] });
+      case "/youtube/v3/playlistItems":
+        return Response.json({ items: [videoId, otherId].map(id => ({ contentDetails: { videoId: id } })) });
+      case "/youtube/v3/videos":
+        return Response.json({ items: [videoId, otherId].map(id => ({
+          id, snippet: { title: "Mismo título", channelId: channel }, status: { privacyStatus: "public" },
+          statistics: { viewCount: "0" },
+        })) });
+      default:
+        throw new Error("Consulta inesperada");
+    }
+  });
+  t.after(() => {
+    conexiones.usarRedDePrueba(undefined);
+    local.prepare("delete from conexiones where id = ?").run(connection);
+  });
+  const read = async () => (await metricasYoutube(connection, false)).recientes!;
+  assert.deepEqual((await read()).map(v => v.uploadVersion), [null, null]);
+  local.prepare("update recibos set estado = 'borrador_subido' where id = 'receipt'").run();
+  assert.deepEqual((await read()).map(v => [v.uploadVersion, v.vistas, v.meGusta]), [[1, 0, null], [null, 0, null]]);
+  local.prepare("update recibos set conexion_id = 'otra' where id = 'receipt'").run();
+  assert.equal((await read())[0].uploadVersion, null);
+  local.prepare("update recibos set conexion_id = ?, cuenta_id = 'otro' where id = 'receipt'").run(connection);
+  assert.equal((await read())[0].uploadVersion, null);
+  local.prepare("update recibos set cuenta_id = ? where id = 'receipt'").run(channel);
+  local.prepare("insert into pieza_versiones values ('piece', 3, '{}', 'original', ?)").run(date);
+  assert.equal((await read())[0].uploadVersion, null, "dos versiones con la misma huella quedan sin atribuir");
+  assert.equal(calls, 3, "la atribución reutiliza la lectura de YouTube");
+});
+
 const video: VideoViral = {
   id: "abcdefghijk",
   titulo: "Video ajeno",

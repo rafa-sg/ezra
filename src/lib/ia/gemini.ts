@@ -42,9 +42,7 @@ export const geminiProduccionHabilitado = () => Boolean(claveGemini()) && proces
 
 function describirError(error: unknown) {
   const estado = (error as { status?: number })?.status;
-  const mensaje = error instanceof Error ? error.message : "Error desconocido";
-  // Nunca la clave ni el cuerpo completo de la respuesta.
-  return `${estado ? `HTTP ${estado} · ` : ""}${mensaje.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[clave]")}`.slice(0, 300);
+  return Number.isInteger(estado) ? `Gemini · HTTP ${estado}` : "Gemini · error de conexión o respuesta";
 }
 
 export async function llamarGemini<R extends RespuestaMinima = GenerateContentResponse>(

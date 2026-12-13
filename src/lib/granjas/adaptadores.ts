@@ -152,6 +152,17 @@ export async function leerJson(
     datos = {};
   }
   if (!respuesta.ok) {
+    const endpoint = url.split("?")[0];
+    if (endpoint === googleToken || endpoint.startsWith(youtubeApi + "/")) {
+      const stage = endpoint === googleToken ? "autorización OAuth" : endpoint === youtubeApi + "/search" ? "búsqueda" : endpoint === youtubeApi + "/videos" ? "detalle de videos" : "API";
+      const payload = datos?.error;
+      const upstream = typeof payload === "string" ? payload : (payload as {errors?: {reason?:unknown}[]}|null)?.errors?.[0]?.reason;
+      const known = ["invalid_grant","invalid_client","invalid_request","invalidParameter","invalidFilters","badRequest","quotaExceeded","dailyLimitExceeded","insufficientPermissions","forbidden","accessNotConfigured","youtubeSignupRequired","authError","rateLimitExceeded","keyInvalid"];
+      const reason = typeof upstream === "string" && known.includes(upstream) ? upstream : "motivo no identificado";
+      const expired = endpoint === googleToken ? reason === "invalid_grant" : respuesta.status === 401;
+      const hint = expired ? " Vuelve a conectar YouTube en Conexiones." : reason === "invalid_client" ? " Revisa la configuración OAuth en el servidor." : "";
+      throw new ErrorProveedor(`YouTube · ${stage} · HTTP ${respuesta.status} · ${reason}.${hint}`,expired ? "vencido" : respuesta.status === 403 ? "permiso" : respuesta.status >= 500 ? "ambiguo" : "rechazo",expired ? 401 : respuesta.status);
+    }
     const error = (datos.error ?? {}) as {
       code?: number | string;
       message?: string;
@@ -1020,8 +1031,7 @@ export const spotmi: Adaptador = {
 };
 
 /* ── YouTube (YouTube Data API v3 con OAuth de Google) ──
- * Solo sube videos en PRIVADO: el «borrador» se revisa y publica a mano en YouTube Studio. Además,
- * Google deja en privado los videos subidos por proyectos de API sin auditar. Nada se hace público.
+ * Ezra envía privacyStatus=private de forma explícita. El propietario revisa el video en YouTube Studio.
  */
 const googleToken = "https://oauth2.googleapis.com/token";
 export const youtubeApi = "https://www.googleapis.com/youtube/v3";
@@ -1049,6 +1059,8 @@ export async function renovarYoutube(secreto: Secreto, solicitar: Solicitar): Pr
       refresh_token: secreto.refresco,
     }),
   });
+  if (typeof r.access_token !== "string" || !r.access_token.trim())
+    throw new ErrorProveedor("YouTube · autorización OAuth. Google no devolvió un acceso válido. Vuelve a conectar YouTube.", "vencido", 401);
   // Google no devuelve un refresh_token nuevo al renovar: se conserva el anterior.
   return {
     ...secreto,
@@ -1084,7 +1096,7 @@ async function verificarYoutube(secreto: Secreto, solicitar: Solicitar): Promise
     expira: null,
     secreto: actual,
     aviso: subir
-      ? "Ezra sube videos en privado: los revisas y publicas tú en YouTube Studio. Mientras el proyecto de Google no esté auditado, YouTube también los deja privados."
+      ? "Ezra sube los videos en privado. Podés revisarlos y elegir su visibilidad en YouTube Studio."
       : "Falta el permiso youtube.upload: solo se puede leer el canal.",
   };
 }

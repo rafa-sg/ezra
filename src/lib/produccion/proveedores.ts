@@ -7,7 +7,7 @@ import { findLocalExecutable } from "../local-executable";
 import { WorkflowError } from "../workflow";
 import { construirEncargo, type Encargo } from "./modelo";
 import type { ContextoGemini } from "../ia/gemini";
-import { clasificarErrorGemini } from "../ia/errores";
+import { clasificarErrorGemini, ErrorGemini } from "../ia/errores";
 
 export type EntregaIA = { texto: string; busquedaHtml: string };
 export type EjecutorProceso = typeof ejecutarProceso;
@@ -243,7 +243,7 @@ export async function generarLocal(
     contexto?: ContextoGemini;
   } = {},
 ): Promise<EntregaIA> {
-  if (encargo.proveedor === "gemini")
+  if (encargo.proveedor !== "astra" && encargo.proveedor !== "claude")
     throw new WorkflowError("Usa el adaptador de Gemini para este encargo.", 422);
   const binario =
     opciones.binario ||
@@ -368,7 +368,12 @@ export async function generarGemini(
       },
     });
   } catch (error) {
-    throw clasificarErrorGemini(error, busqueda);
+    const failure = clasificarErrorGemini(error, busqueda);
+    const upstream = (error as {status?: unknown} | null)?.status;
+    if (failure instanceof ErrorGemini && typeof upstream === "number" && Number.isInteger(upstream)) {
+      failure.upstreamStatus = upstream;
+    }
+    throw failure;
   }
   try {
     let texto = respuesta.text?.trim() || "";

@@ -1,5 +1,6 @@
 import { WorkflowError } from "../workflow";
-import { crearEncargo } from "../produccion/modelo";
+import { generateText } from "../produccion/text-generation";
+import { crearEncargo, type Encargo } from "../produccion/modelo";
 import { generarGemini, generarLocal } from "../produccion/proveedores";
 import { resumirTopGanadores } from "./emergentes";
 import {
@@ -146,7 +147,7 @@ export async function generarGuionDesdePrompt(
   promptTexto: string,
   tema: string,
   duracionDeseadaSegundos = 30,
-  proveedor: "claude" | "astra" | "gemini" = "claude",
+  proveedor: Encargo["proveedor"] = "claude",
   referencia: Parameters<typeof bloqueReferencia>[0] = null,
 ): Promise<GuionVertical> {
   const prompt = `Crea un guion de video vertical (9:16) optimizado para retención alta basado en este prompt y tema.
@@ -192,20 +193,10 @@ Devuelve ÚNICAMENTE un JSON con este formato:
     fechaPrevista: "",
   });
 
-  const entrega =
-    proveedor === "gemini"
-      ? await generarGemini(encargo, prompt, {
-          origen: "granja",
-          paso: "Laboratorio · Guion Vertical",
-        })
-      : await generarLocal(encargo, {
-          prompt,
-          contexto: {
-            origen: "granja",
-            paso: "Laboratorio · Guion Vertical",
-          },
-        });
-
-  const crudo = extraerJson<unknown>(entrega.texto);
-  return guionVerticalSchema.parse(crudo);
+  const entrega = await generateText(encargo, prompt, { origen: "granja", paso: "Laboratorio · Guion Vertical" });
+  try {
+    return guionVerticalSchema.parse(extraerJson<unknown>(entrega.texto));
+  } catch {
+    throw new WorkflowError(`IA · ${entrega.provider}. El guion recibido no cumple el formato esperado.`, 502);
+  }
 }

@@ -20,6 +20,7 @@ import { diagnosticoGuardado, utilizable } from "@/lib/produccion/ia-local";
 import { direccionSpotmi } from "@/lib/produccion/spotmi";
 import { invalidarPorEncargo } from "@/lib/granjas/ejecucion";
 import { especialistasVisibles } from "@/lib/granjas/especialistas";
+import { apiReady } from "@/lib/produccion/text-generation";
 import { geminiProduccionHabilitado, modeloGemini } from "@/lib/ia/gemini";
 import { purgarViralesVencidos } from "@/lib/produccion/virales-caducidad";
 export const runtime = "nodejs";
@@ -87,6 +88,8 @@ export async function GET() {
         claudeLocal: utilizable(claude),
         astraEstado: codex?.estado ?? null,
         claudeEstado: claude?.estado ?? null,
+        openai: apiReady("openai"),
+        anthropic: apiReady("anthropic"),
         geminiConfigurado: Boolean(process.env.GEMINI_API_KEY?.trim()),
         geminiHabilitado: geminiProduccionHabilitado(),
         modelo: modeloGemini(),

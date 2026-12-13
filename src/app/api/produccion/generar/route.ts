@@ -4,10 +4,10 @@ import { apiError } from "@/lib/http";
 import { WorkflowError } from "@/lib/workflow";
 import { leerProduccion } from "@/lib/produccion/almacen";
 import { reservarGeneracion, guardarEntrega, registrarFallo } from "@/lib/produccion/generacion";
-import { generarGemini, generarLocal } from "@/lib/produccion/proveedores";
+import { apiReady, generateText } from "@/lib/produccion/text-generation";
 import { diagnosticoReciente } from "@/lib/produccion/ia-local";
-import { geminiProduccionHabilitado } from "@/lib/ia/gemini";
-import { buscarViralesConectado, entregaVirales, leerPedidoViral } from "@/lib/produccion/virales-youtube";
+
+import { YoutubeConnectionRequired, buscarViralesConectado, entregaVirales, leerPedidoViral } from "@/lib/produccion/virales-youtube";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -41,18 +41,19 @@ export async function POST(request: Request) {
       try {
         videos = await buscarViralesConectado(pedido, equipo, leido.data.conexionId);
       } catch (error) {
-        await registrarFallo(encargo.id, error instanceof Error ? error.message : "YouTube no respondió.", "youtube").catch(() => undefined);
-        throw error;
+        if (error instanceof YoutubeConnectionRequired) throw error;
+        await registrarFallo(encargo.id, error instanceof WorkflowError ? error.message : "YouTube devolvió una respuesta inesperada.", "youtube").catch(() => undefined);
+        throw error instanceof WorkflowError ? error : new WorkflowError("YouTube devolvió una respuesta inesperada.", 502);
       }
       const { texto: resultado, fuentes } = entregaVirales(pedido, videos);
       return Response.json(
         await guardarEntrega(encargo, { texto: resultado, busquedaHtml: "" }, { origen: "youtube", fuentes, videos }),
       );
     }
-    if (encargo.proveedor === "gemini") {
-      if (!geminiProduccionHabilitado())
+    if (encargo.proveedor !== "astra" && encargo.proveedor !== "claude") {
+      if (!(encargo.proveedor === "auto" ? (["gemini","anthropic","openai"] as const).some(apiReady) : apiReady(encargo.proveedor)))
         throw new WorkflowError(
-          "La ejecución de Gemini todavía no está habilitada en este estudio.",
+          "Configura y habilita la API elegida en el servidor de Ezra.",
           503,
         );
     } else {
@@ -69,20 +70,17 @@ export async function POST(request: Request) {
     const reservado = await reservarGeneracion(encargo.id, leido.data.revision);
     let entrega;
     try {
-      entrega =
-        reservado.proveedor === "gemini"
-          ? await generarGemini(reservado)
-          : await generarLocal(reservado);
+      entrega = await generateText(reservado);
     } catch (error) {
       // El intento ya contó: queda en el historial qué falló; el resultado anterior se conserva.
       await registrarFallo(
         reservado.id,
-        error instanceof Error ? error.message : "La IA no entregó un resultado.",
+        error instanceof WorkflowError ? error.message : "La IA no entregó un resultado.",
         reservado.proveedor,
       ).catch(() => undefined);
-      throw error;
+      throw error instanceof WorkflowError ? error : new WorkflowError("La IA no entregó un resultado.", 502);
     }
-    return Response.json(await guardarEntrega(reservado, entrega));
+    return Response.json(await guardarEntrega(reservado, entrega, {origen: entrega.provider}));
   } catch (error) {
     return apiError(
       error instanceof SyntaxError ? new WorkflowError("JSON inválido.", 400) : error,

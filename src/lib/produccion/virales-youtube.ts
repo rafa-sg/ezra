@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Equipo } from "../equipo/modelo";
 import { WorkflowError } from "../workflow";
-import { leerJson, renovarYoutube, youtubeApi, type Secreto, type Solicitar } from "../granjas/adaptadores";
+import { leerJson, youtubeApi, type Secreto, type Solicitar } from "../granjas/adaptadores";
 import type { VideoViral } from "./modelo";
 import { cifra, duracionTexto, urlVideo, type PeriodoViral } from "./virales-texto";
 export { leerPedidoViral, textoPedidoViral, periodosVirales, type PeriodoViral } from "./virales-texto";
@@ -9,7 +9,7 @@ export { leerPedidoViral, textoPedidoViral, periodosVirales, type PeriodoViral }
 /**
  * Encargo «Videos virales»: busca videos públicos de YouTube sobre un tema y los ordena por sus
  * métricas públicas (vistas, vistas por día e interacción). No usa IA ni intentos del mes: consume
- * unas 101 unidades de la cuota gratuita diaria de la API de YouTube (10.000). Solo guarda enlaces y
+ * cuota de lectura de la API de YouTube. Solo guarda enlaces y
  * datos públicos; nunca descarga videos (son de sus autores).
  */
 export const MAX_VIRALES = 25;
@@ -59,7 +59,7 @@ export async function buscarVirales(
 ): Promise<VideoViral[]> {
   if (pedido.tema.length < 2) throw new WorkflowError("Escribe el tema que quieres buscar (por ejemplo «GTA 6»).", 422);
   const leer = (url: string) => leerJson(solicitar, url, { headers: { Authorization: `Bearer ${secreto.acceso}` } });
-  const busqueda = new URLSearchParams({ part: "id", type: "video", q: pedido.tema, order: "viewCount", maxResults: "50" });
+  const busqueda = new URLSearchParams({ part: "snippet", fields: "items(id/videoId)", type: "video", q: pedido.tema, order: "viewCount", maxResults: "50" });
   if (pedido.dias) busqueda.set("publishedAfter", new Date(ahora.getTime() - pedido.dias * 86_400_000).toISOString().replace(/\.\d+Z$/, "Z"));
   const ids = [
     ...new Set(
@@ -123,20 +123,23 @@ export function entregaVirales(pedido: { tema: string; dias: PeriodoViral }, vid
   return { texto: texto.slice(0, 24000), fuentes };
 }
 
+/** Una conexión que ya necesita atención no cuenta como otra ejecución de YouTube. */
+export class YoutubeConnectionRequired extends WorkflowError {}
+
 /** Renueva el token si hace falta (y lo guarda) y busca con la cuenta de YouTube conectada. */
 export async function buscarViralesConectado(
   pedido: { tema: string; dias: PeriodoViral },
   equipo: Equipo,
   conexionId?: string,
 ) {
-  const { conexionDe, leerConexion, secretoDe, guardarSecretoRenovado, solicitar } = await import("../granjas/conexiones");
+  const { conexionDe, leerConexion, accesoBusquedaYoutube, solicitar } = await import("../granjas/conexiones");
   // La cuenta elegida (comprobada para esta sesión) o la compartida principal de Spotmi.
   const id = conexionId ?? leerConexion("youtube").id;
   const conexion = id ? conexionDe(id, equipo) : null;
   if (!conexion?.identidad?.id || conexion.canal !== "youtube")
-    throw new WorkflowError("Conecta YouTube en Conexiones para buscar videos virales.", 409);
-  const original = secretoDe(conexion.id!);
-  const actual = await renovarYoutube(original, solicitar);
-  if (actual !== original && secretoDe(conexion.id!).acceso === original.acceso) guardarSecretoRenovado(conexion.id!, actual);
-  return buscarVirales(pedido, actual, solicitar);
+    throw new YoutubeConnectionRequired("Conectá YouTube en Conexiones para buscar videos virales.", 409);
+  if (conexion.estado === "vencida" || conexion.estado === "requiere_oauth")
+    throw new YoutubeConnectionRequired("El permiso de YouTube necesita renovarse. Abrí Conexiones, reconectá el mismo canal y volvé a este pedido.", 409);
+  const acceso = await accesoBusquedaYoutube(id!);
+  return buscarVirales(pedido, acceso, solicitar);
 }

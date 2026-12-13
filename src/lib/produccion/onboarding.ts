@@ -4,7 +4,7 @@ import { guardarAjuste, leerAjuste } from "../granjas/ajustes";
 import { crearDesdeReceta, listarGranjas } from "../granjas/almacen";
 import { auditar } from "../granjas/db";
 import { guardarProduccion, leerProduccion } from "./almacen";
-import { crearEncargo, enlaceSeguro, proveedores, type ContenidoEncargo } from "./modelo";
+import { crearEncargo, enlaceSeguro, type ContenidoEncargo } from "./modelo";
 
 /**
  * Guía de inicio: lleva al propietario hasta un primer encargo real. El progreso se guarda por
@@ -12,6 +12,7 @@ import { crearEncargo, enlaceSeguro, proveedores, type ContenidoEncargo } from "
  * reutiliza la granja del objetivo si ya está creada y no toca horarios, fuentes ni permisos.
  * Completar la guía no conecta cuentas ni autoriza publicar.
  */
+const proveedores = ["gemini", "astra", "claude"] as const;
 export const objetivos = ["eventos", "instagram", "contenido"] as const;
 export type Objetivo = (typeof objetivos)[number];
 const estadoSchema = z.object({

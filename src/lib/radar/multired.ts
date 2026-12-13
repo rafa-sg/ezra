@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { WorkflowError } from "../workflow";
 import type { Equipo } from "../equipo/modelo";
-import { conexionDe, leerConexion, secretoDe, guardarSecretoRenovado, solicitar as solicitarConexion } from "../granjas/conexiones";
-import { renovarYoutube } from "../granjas/adaptadores";
+import { conexionDe, leerConexion, secretoDe, accesoBusquedaYoutube, solicitar as solicitarConexion } from "../granjas/conexiones";
+import { ErrorProveedor } from "../granjas/adaptadores";
 import { cuentaInstagramDePagina, leerPostsInstagram } from "../granjas/redes";
 import { guardarVideoRadar } from "./almacen";
 import { rastrearCanalYoutube, rastrearNichoYoutube } from "./youtube-radar";
@@ -14,6 +14,7 @@ export type EstadoConector = {
   tipo: "directo" | "discovery" | "webhook_n8n" | "manual";
   conectado: boolean;
   motivo: string;
+  requiereReconexion?: boolean;
 };
 
 /** Lee la configuración opcional de radar n8n */
@@ -36,7 +37,7 @@ function configN8nRadar() {
 export function estadoConectoresRedes(): Record<"youtube" | "tiktok" | "instagram" | "facebook", EstadoConector> {
   const cYoutube = leerConexion("youtube");
   // YouTube queda siempre «restringida» al verificar (sube borradores, no publica): para leer basta.
-  const ytOk = ["conectada_lectura", "conectada_publicacion", "restringida"].includes(cYoutube.estado);
+  const ytOk = Boolean(cYoutube.identidad?.id) && ["conectada_lectura", "conectada_publicacion", "restringida"].includes(cYoutube.estado);
 
   const cFb = leerConexion("facebook");
   const igOk = (cFb.estado === "conectada_lectura" || cFb.estado === "conectada_publicacion") && Boolean(cFb.identidad?.id);
@@ -48,7 +49,8 @@ export function estadoConectoresRedes(): Record<"youtube" | "tiktok" | "instagra
       plataforma: "youtube",
       tipo: "directo",
       conectado: ytOk,
-      motivo: ytOk ? "YouTube Data API v3 conectada." : "Conecta YouTube en Conexiones para consultar canales y temas.",
+      requiereReconexion: cYoutube.estado === "vencida",
+      motivo: cYoutube.estado === "vencida" ? "Reconectá el canal compartido de YouTube en Conexiones." : ytOk ? "YouTube Data API v3 conectada." : "Conecta YouTube en Conexiones para consultar canales y temas.",
     },
     instagram: {
       plataforma: "instagram",
@@ -77,6 +79,26 @@ export function estadoConectoresRedes(): Record<"youtube" | "tiktok" | "instagra
   };
 }
 
+export class YoutubeRadarUnavailable extends WorkflowError {}
+
+/** Nichos y perfiles usan el mismo canal compartido, incluso en el rastreo diario. */
+async function radarYoutubeAccess(equipo?: Equipo | null) {
+  const shared = leerConexion("youtube");
+  if (!shared.id) throw new YoutubeRadarUnavailable("Conectá un canal compartido de YouTube en Conexiones.", 409);
+  const channel = equipo ? conexionDe(shared.id, equipo) : shared;
+  if (!channel.identidad?.id || channel.estado === "requiere_oauth")
+    throw new YoutubeRadarUnavailable("Conectá un canal compartido de YouTube en Conexiones.", 409);
+  const reconnect = "YouTube requiere que vuelvas a autorizar el canal compartido en Conexiones.";
+  if (channel.estado === "vencida") throw new YoutubeRadarUnavailable(reconnect, 409);
+  try {
+    return await accesoBusquedaYoutube(shared.id);
+  } catch (error) {
+    if (error instanceof ErrorProveedor && error.tipo === "vencido")
+      throw new YoutubeRadarUnavailable(reconnect, 409);
+    throw error;
+  }
+}
+
 /**
  * Rastrear un perfil de cualquier red según los conectores disponibles.
  */
@@ -87,16 +109,7 @@ export async function rastrearPerfilMultired(
   avisar?: (mensaje: string) => void,
 ): Promise<VideoRadar[]> {
   if (perfil.plataforma === "youtube") {
-    const cId = leerConexion("youtube").id;
-    if (!cId) throw new WorkflowError("Conecta YouTube en Conexiones para buscar videos.", 409);
-    const conexion = equipo ? conexionDe(cId, equipo) : leerConexion("youtube");
-    if (!conexion?.identidad?.id) throw new WorkflowError("Conecta YouTube para continuar.", 409);
-
-    const original = secretoDe(cId);
-    const actual = await renovarYoutube(original, solicitarConexion);
-    if (actual !== original && secretoDe(cId).acceso === original.acceso) {
-      guardarSecretoRenovado(cId, actual);
-    }
+    const actual = await radarYoutubeAccess(equipo);
     return rastrearCanalYoutube(perfil, actual, solicitarConexion, ahora, avisar);
   }
 
@@ -202,16 +215,6 @@ export async function rastrearNichoMultired(
   ahora = new Date(),
   avisar?: (mensaje: string) => void,
 ): Promise<VideoRadar[]> {
-  const cId = leerConexion("youtube").id;
-  if (!cId) return [];
-
-  // Los errores suben a cicloRadar, que los anota sin detener los demás nichos.
-  const conexion = equipo ? conexionDe(cId, equipo) : leerConexion("youtube");
-  if (!conexion?.identidad?.id) return [];
-  const original = secretoDe(cId);
-  const actual = await renovarYoutube(original, solicitarConexion);
-  if (actual !== original && secretoDe(cId).acceso === original.acceso) {
-    guardarSecretoRenovado(cId, actual);
-  }
+  const actual = await radarYoutubeAccess(equipo);
   return await rastrearNichoYoutube(nicho, actual, solicitarConexion, ahora, avisar);
 }

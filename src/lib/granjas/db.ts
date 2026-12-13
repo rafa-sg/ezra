@@ -649,6 +649,18 @@ const migraciones: string[] = [
     actualizado text not null
   );
   `,
+  `
+  create table approved_exports (
+    source text not null, item_id text not null, version integer not null, digest text not null,
+    title text not null, exported_at text not null, primary key (source, item_id, version, digest)
+  );
+  create table youtube_manual_links (
+    connection_id text not null references conexiones(id) on delete cascade,
+    channel_id text not null, video_id text not null, source text not null, item_id text not null,
+    version integer not null, digest text not null, title text not null, linked_at text not null,
+    primary key (connection_id, channel_id, video_id)
+  );
+  `,
 ];
 
 export const versionEsquema = migraciones.length;

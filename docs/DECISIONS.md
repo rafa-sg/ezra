@@ -1,5 +1,35 @@
 # Decisiones
 
+## 2026-12-11 · Permiso de YouTube en el Radar
+
+El Radar consulta nichos y perfiles con la conexión compartida de YouTube. Usa la renovación protegida del buscador. Si Google rechaza definitivamente el permiso, conserva los videos guardados, marca esa conexión como vencida y omite nuevas consultas de YouTube en ese ciclo. Los perfiles de otras redes siguen su recorrido. La ficha muestra si la consulta quedó incompleta, permite abrir la tarjeta del canal y vuelve a consultar el estado local al regresar. El propietario inicia el siguiente rastreo.
+
+## 2026-12-11 · Recuperar una búsqueda de YouTube
+
+Los HTTP 400 guardados por versiones antiguas conservan su significado original. La ficha explica el límite de ese registro, reúne los intentos idénticos de la misma versión y mantiene sus fechas. Las respuestas nuevas distinguen la renovación del permiso y las consultas de videos. Un rechazo definitivo de renovación invalida únicamente la credencial que falló. Un error de configuración del cliente OAuth requiere corregir la configuración. El titular puede reconectar el mismo canal desde otra pestaña y confirmar de nuevo el pedido.
+
+## 2026-12-11 · Historias de tema libre
+
+El propietario prioriza crear historias de cualquier tema. Eventos es una consulta independiente. Historias animadas vive en el Laboratorio y funciona sin un nicho, con escenas editables, tres animaciones locales, un borrador por miembro y exportación MP4. La edición descarta la asociación en pantalla con el montaje anterior. Cada montaje que se envía vuelve a la revisión de Versiones propias.
+
+El consejo de reutilización se calcula con los archivos de la biblioteca que tienen un derecho de uso declarado. Se prioriza el clip con menos montajes derivados entre los medios consultados y el más reciente en caso de empate. El editor distingue esta sugerencia de sus dos guiones de ejemplo. No atribuye alcance, ingresos ni popularidad a estas señales. El punto inicial y la duración de las escenas delimitan un tramo continuo y conservan su audio disponible.
+
+## 2026-12-11 · Vincular una exportación a un video propio
+
+En Apps → YouTube, la persona elige una versión y declara que usó esa exportación. Ezra confirma por OAuth la identidad del canal y consulta el ID del video en la API oficial. Admite videos propios públicos, privados o no listados, incluidos los que salieron de los doce recientes. La API confirma la pertenencia del video y sus contadores. La correspondencia creativa entre el video y la versión depende de la persona que la declara.
+
+La migración local 20 registra exportaciones aprobadas y vínculos manuales. El enlace conserva la conexión, canal, ID de video e identidad inmutable de la versión. Un mismo enlace en la misma conexión admite reintentos y rechaza otra versión. Quitar el vínculo es una acción local. Las cifras solo se consultan al vincular o pulsar Consultar métricas, con fecha y valores ausentes diferenciados de cero. Se requieren permisos de Apps y visibilidad de la sección de origen. Desconectar elimina las asociaciones de esa conexión.
+
+La descarga explícita del MP4 aprobado en la vista previa y el ZIP individual de un encargo aprobado para YouTube registran su versión al preparar la respuesta. Esto acredita la entrega por el servidor, no la finalización de una descarga en la computadora. Para descargas previas, la ficha distingue la declaración manual. Un MP4 necesita una versión con aprobación local identificable. Los encargos anteriores sin recibo solo se ofrecen mientras Ezra puede comprobar su versión aprobada actual.
+
+En Laboratorio se añadió una plantilla ilustrada local de ocho segundos. El personaje, los planos y la escena son originales. El editor permite cambiar tres subtítulos, reproducir y exportar directamente desde el navegador. Se estudió el lenguaje visual del reel de referencia sin importar sus fotogramas, marca ni audio. No requiere instalar Blender ni conectar un generador de IA.
+
+## 2026-12-11 · Medir primero un video propio
+
+El primer enlace entre producción y rendimiento se implementa en Apps → YouTube. Se exige coincidencia de conexión, canal, ID de video público, recibo confirmado y huella de una versión identificable. La consulta reutiliza las estadísticas existentes y funciona también desde caché. Ezra sigue solicitando subida privada de forma explícita. El cambio de política de Google del 2 de noviembre queda recogido en la guía de conexiones.
+
+La cola SQLite conserva el control de las entregas. Se difieren Wan y Ruflo hasta contar con un caso editorial medible y una prueba local independiente. Las reglas, la cobertura territorial y los criterios de avance están en [la auditoría del ciclo de contenido](AUDITORIA_CICLO_CONTENIDO.md).
+
 ## 2026-11-25 · Rectificación del proyecto de producción
 
 Se confirma con los archivos JavaScript desplegados de spotmi.com.sv y ADMIN.md
@@ -1145,3 +1175,9 @@ actual del render, sin prometer opciones aún no implementadas.
 ## 2026-11-30 · Revisión personal GSEA fuera del render de Ezra
 
 El propietario autorizó usar los archivos de VideoYo para construir su presentación. La primera entrega es técnica y local: conserva voz original y orden de tomas, acorta silencios largos y permite editar/exportar rangos desde VideoYo/Revision/index.html. No se afirma selección de frases fluidas sin escuchar/transcribir. No se modifica el proyecto CapCut existente ni se crea una granja ficticia. Material de apoyo aún sin sincronizar; funciones de pausa y mezcla de voz no implementadas en Ezra. Originales intactos y sin publicación.
+
+## 2026-12-08 · Proveedores de texto y búsquedas de YouTube
+
+Los encargos editoriales y los guiones de proyectos conservan la selección de IA. Los proyectos anteriores usan Claude Code, su proveedor original. Cada API nueva requiere una clave privada, un modelo habilitado en esa cuenta y activación explícita del servidor. El modo automático prueba Gemini, Claude API y OpenAI API, en ese orden, entre los habilitados. Los errores de autenticación, validación, formato y presupuesto local detienen el encargo. Las sesiones locales se eligen por separado.
+
+En los encargos de videos virales, el historial distingue la renovación OAuth, la búsqueda y la lectura de métricas. Guarda el estado HTTP y razones conocidas de Google. La exportación manual de las instrucciones y las referencias funciona sin llamar a una IA. En el laboratorio, los medios se descargan desde Ezra con los permisos de la sesión.

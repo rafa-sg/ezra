@@ -25,6 +25,8 @@ import type {
   VideoRadar,
 } from "@/lib/radar/modelo";
 import { pedir } from "../granjas/cliente";
+import { proveedores } from "@/lib/produccion/modelo";
+import { StoryEditor } from "./story-editor";
 import { VideoProjects } from "./video-projects";
 import type { VideoProject } from "@/lib/radar/project-model";
 import { CharacterReferences } from "./character-references";
@@ -68,6 +70,7 @@ export function LaboratorioPrompts({
   const [propuesta, setPropuesta] = useState<PropuestaMejora | null>(null);
   const [characterReference, setCharacterReference] = useState<CharacterReference>(() => characterReferenceSchema.parse({}));
   const [referencesReady, setReferencesReady] = useState(false);
+  const [provider, setProvider] = useState<VideoProject["provider"]>("claude");
   const [projectId, setProjectId] = useState<string | null>(null);
   const [projectReference, setProjectReference] = useState<CharacterReference | undefined>();
   const [projectLoad, setProjectLoad] = useState(0);
@@ -85,17 +88,21 @@ export function LaboratorioPrompts({
   const [canalesPublicacion, setCanalesPublicacion] = useState<string[]>(["tiktok", "instagram", "youtube"]);
   const [enviando, setEnviando] = useState(false);
 
+  const [projectVideo, setProjectVideo] = useState<string | null | undefined>(undefined);
+  const activeReferenceId = projectVideo === undefined ? videoReferenciaId : projectVideo;
   useEffect(() => {
-    if (!videoReferenciaId) return;
+    let cancelled = false;
+    if (!activeReferenceId) return;
     queueMicrotask(async () => {
       try {
-        const res = await pedir<{ video: VideoRadar }>(`/api/radar/videos?id=${videoReferenciaId}`);
-        setReferencia(res.video);
+        const res = await pedir<{ video: VideoRadar }>(`/api/radar/videos?id=${activeReferenceId}`);
+        if (!cancelled) setReferencia(res.video);
       } catch (e) {
-        setMensaje(e instanceof Error ? e.message : "No se pudo leer el video de referencia.");
+        if (!cancelled) setMensaje(e instanceof Error ? e.message : "No se pudo leer el video de referencia.");
       }
     });
-  }, [videoReferenciaId]);
+    return () => { cancelled = true; };
+  }, [activeReferenceId]);
 
   // Formulario nueva familia
   const [mostrarNuevaFamilia, setMostrarNuevaFamilia] = useState(false);
@@ -216,7 +223,7 @@ export function LaboratorioPrompts({
         promptTexto: nuevoPromptTexto.trim() || PROMPT_BASE,
         tema: temaGuion.trim() || nicho?.nombre || "Video viral",
         duracionDeseadaSegundos: 30,
-        proveedor: "claude",
+        proveedor: provider,
         ...(referencia ? { referenciaVideoId: referencia.id } : {}),
       });
       setGuion(res.guion);
@@ -233,6 +240,11 @@ export function LaboratorioPrompts({
 
   // Render local (FFmpeg, $0): video vertical 1080×1920 con el gancho y los textos del guion.
   function openProject(project: VideoProject) {
+    if (activeReferenceId !== project.referenceId) setReferencia(null);
+    setProjectVideo(project.referenceId);
+    setProvider(project.provider);
+    setTemaGuion(project.topic || project.title);
+    setNuevoPromptTexto(project.prompt || PROMPT_BASE);
     setProjectId(project.id); setProjectReference(project.character); setProjectLoad((n) => n + 1);
     setReferencesReady(false); setGuion(project.script); setVideoRender(null);
     setCharacterReference(project.character);
@@ -388,6 +400,7 @@ export function LaboratorioPrompts({
 
   return (
     <div className="ez-lab-layout">
+      <StoryEditor onReview={onAbrirGranja} />
       {/* Banner / Header */}
       <div className="ez-radar-banner">
         <div className="ez-radar-banner-info">
@@ -452,6 +465,7 @@ export function LaboratorioPrompts({
               className="ep-boton ep-secundario text-xs"
               onClick={() => {
                 setReferencia(null);
+                setProjectVideo(null);
                 onQuitarReferencia?.();
               }}
             >
@@ -656,6 +670,12 @@ export function LaboratorioPrompts({
               placeholder={PROMPT_BASE}
             />
 
+            <label>Proveedor del guion
+              <select value={provider} disabled={generandoGuion} onChange={(e) => setProvider(e.target.value as VideoProject["provider"])}>
+                {proveedores.map(p => <option key={p} value={p}>{tr(`p_${p}`)}</option>)}
+              </select>
+            </label>
+            <p>{tr(`p_${provider}Ayuda`)}</p>
             <CharacterReferences key={`${projectId ?? familiaActiva ?? "general"}:${projectLoad}`} scope={projectId ?? familiaActiva ?? "general"} initialReference={projectReference} onChange={setCharacterReference} onReady={setReferencesReady} disabled={generandoEscena !== null || generandoGuion} />
             <div className="ez-lab-actions-bar">
               <input
@@ -737,7 +757,7 @@ export function LaboratorioPrompts({
           )}
 
           {/* Vista previa de guion vertical generado */}
-          <VideoProjects draft={guion ? { title: guion.titulo, script: guion, character: characterReference, sceneMedia: guion.escenas.map((_, i) => mediosEscena[i] ?? null) } : null} projectId={projectId} disabled={renderizando || generandoEscena !== null || generandoGuion || !referencesReady} onOpen={openProject} onSaved={(id) => { setProjectReference(characterReference); setProjectId(id); }} />
+          <VideoProjects instructions={[temaGuion, nuevoPromptTexto.trim() || PROMPT_BASE, characterReference.name, characterReference.instructions, referencia?.url].filter(Boolean).join("\n\n")} referenceUrl={referencia?.url} photoIds={characterReference.mediaIds} draft={guion ? { provider, topic: temaGuion, prompt: nuevoPromptTexto.trim() || PROMPT_BASE, referenceId: referencia?.id ?? null, title: guion.titulo, script: guion, character: characterReference, sceneMedia: guion.escenas.map((_, i) => mediosEscena[i] ?? null) } : null} projectId={projectId} disabled={renderizando || generandoEscena !== null || generandoGuion || !referencesReady} onOpen={openProject} onSaved={(id) => { setProjectReference(characterReference); setProjectId(id); }} />
           {guion && (
             <div className="ez-lab-panel">
               <h4>

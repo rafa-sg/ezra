@@ -321,6 +321,8 @@ export async function rastrearNichoYoutube(
   // Si las dos búsquedas fallaron (cuota, permiso, red) se avisa en vez de decir «0 videos».
   if (fallos.length === 2) throw new Error(`YouTube no respondió: ${fallos[0]}`);
 
+  if (fallos.length) avisar?.(fallos[0]);
+
   // Los videos ya guardados del nicho que la búsqueda de hoy no trajo también se refrescan: vistas y
   // despegue al día por 1 unidad de cuota cada 50 (la búsqueda cuesta 100). Sin esto, los videos
   // recolectados antes del cálculo del despegue se quedaban en «—» (1 dic).

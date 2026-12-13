@@ -1,5 +1,39 @@
 # Estado y relevo
 
+## 2026-12-11 · Recuperación del Radar de YouTube
+
+- [x] Nichos y perfiles comparten la gestión de permisos. El Radar actualiza el indicador de conexión después del rastreo y distingue el fallo de una búsqueda completa con cero resultados.
+- [x] Con Google simulado, un permiso revocado detiene las consultas, la reconexión recupera el mismo canal y el rastreo guarda un video de prueba. Verificados el recorrido en pantalla móvil, lint, tipos, 299 unitarias, compilación aislada y 9 integraciones.
+- [ ] El titular debe autorizar el canal compartido en Conexiones para rastrear con la cuenta real.
+
+## 2026-12-11 · Error 400 en Videos virales
+
+- [x] Corregir el recorrido de los pedidos antiguos. La ficha permite abrir la tarjeta de YouTube, regresar al mismo encargo y elegir el canal del reintento. La autorización rechazada queda vencida hasta reconectar.
+- [x] Con datos ficticios, el rechazo de Google detiene la búsqueda, un segundo intento evita otra llamada y la reconexión del mismo canal permite buscar. Pasaron 298 unitarias, 9 integraciones y la compilación aislada. Probados la ficha móvil, las tres fechas y el reintento por teclado.
+- [ ] El titular debe renovar el permiso en la pantalla de Google para comprobar su cuenta y ejecutar la búsqueda real.
+
+## 2026-12-11 · Historias animadas en Laboratorio
+
+- [x] Crear historias libres de hasta 12 escenas, editar el texto, elegir animación y duración, guardar el borrador privado, exportar MP4 o enviar a revisión por red. La selección final de cuentas sigue en la pieza aprobada.
+- [x] Reutilizar un clip propio o autorizado con inicio configurable y audio original. La sugerencia se calcula según su uso en la biblioteca.
+- [x] Pruebas aisladas con 297 unitarias, compilación, 9 integraciones y render de los tres estilos. Muestra en `output/historias/La-luz-del-taller.mp4`.
+- [x] Navegador a 390 y 1280 px, teclado, guardado y reapertura, carga de clip, montaje sugerido, descarga, envío a revisión a dos redes y edición posterior. Identidad ficticia y servicios sociales desconectados.
+- [ ] La comprobación de cuentas y de cualquier entrega real queda en manos del propietario.
+
+## 2026-12-11 · Enlaces manuales de YouTube y plantilla de animación
+
+- [x] Apps → YouTube → Videos que subiste por tu cuenta. Verifica canal y video, vincula la versión aprobada, muestra vistas, Me gusta, comentarios y fecha de lectura, y permite volver a consultar o quitar el vínculo. Los anteriores sin recibo de descarga se identifican como confirmados por la persona.
+- [x] Laboratorio → Proyectos de video → Abrir plantilla de animación ilustrada. La plantilla está en `public/plantillas/postal-animada.html`. La muestra local exportada está en `output/postal-animada/Postal-animada.mp4`.
+- [x] En copia aislada, lint y tipos correctos, 295 unitarias y 9 integraciones HTTP aprobadas, compilación correcta. Formulario probado con teclado a 390 px y tras recarga a 1280 px. Exportación de navegador comprobada en MP4, 720 × 1280, 8 segundos. Google simulado, sin publicaciones ni consumo de créditos.
+- [ ] Prueba con la cuenta real cuando el propietario elija su video y su versión. En uso real las consultas de lectura consumen cuota de YouTube Data API.
+
+## 2026-12-11 · Primer video medible
+
+- [x] Auditar repositorios locales, cobertura de los 14 departamentos, conexiones y reglas oficiales. La tabla de recibos local estaba vacía al corte. [Informe y arquitectura incremental](AUDITORIA_CICLO_CONTENIDO.md).
+- [x] En Apps → YouTube → Videos recientes, identificar la versión subida desde Ezra solo cuando la evidencia local corresponde al video y canal consultados.
+- [x] Verificar en copia temporal sin credenciales reales. Lint y tipos correctos, 294 pruebas unitarias aprobadas, compilación aislada correcta y 9 integraciones HTTP aprobadas. La ficha probada con respuestas ficticias mostró la versión a 390 y 1280 px y permitió actualizar con teclado. Datos de usuario consultados solo para el diagnóstico agregado.
+- [x] Vinculación de exportación manual implementada y probada en la entrada superior. Queda pendiente el recorrido con un evento confirmado y material propio.
+
 ## 2026-12-01 · Despegue visible, Laboratorio guiado y menos esperas (Claude)
 
 - [x] Despegue: en la base, las recolecciones del 30 nov con el código nuevo (17:33 y 18:05 UTC, 115 videos) guardaron `ratio_despegue` 0; las anteriores tenían el 1/2.5 inventado. `promediosDeCanales` tragaba el error. Ahora avisa el motivo (o «N de M canales») y `cicloRadar` lo devuelve en `errores` como «despegue en «nicho»», que la pantalla ya muestra tras «Rastrear ahora». No se cambió la fórmula ni se inventa valor. Prueba nueva en `tests/radar.test.ts`.
@@ -880,3 +914,9 @@ lectura y guardado del personaje, conflicto de revisión y separación entre fam
 - [x] VideoYo/montaje-rafael.mp4: 72,28 s, 848×480, audio y apoyos ya insertados. Fotogramas y cambios de escena examinados.
 - [x] Variante pausa-v02: congelación visual 7,933–8,933 s, audio continuo, original intacto; posición provisional sin verificación de frase. Plan reproducible en VideoYo/Revision/pausa-v02.json.
 - [ ] Sin integración en granja, sin transcripción y sin narración nueva. Confirmar tiempo de pausa con usuario y continuar implementación indicada en VIDEO_GSEA_EDITING_BRIEF.md.
+
+## 2026-12-08 · Videos virales e IA por encargo y proyecto
+
+- Identificado el HTTP 400 en la renovación OAuth de la conexión de YouTube. Google devolvió `invalid_grant` antes de la búsqueda. La cuenta requiere reconexión por su titular.
+- Incorporados el diagnóstico por etapa, la elección de API de texto, el modo automático y la exportación para chats personales. Las opciones de activación y modelo están en `.env.example`. Las claves reales se configuran solo en el servidor.
+- Para verificar el cupo vigente de Gemini se necesita una sesión del proyecto en AI Studio. Las pruebas de regresión usan respuestas de IA simuladas y datos aislados.

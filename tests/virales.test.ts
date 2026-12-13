@@ -52,6 +52,8 @@ test("virales: busca por vistas en el período, ignora transmisiones en vivo y c
     ahora,
   );
   const busqueda = urls[0].searchParams;
+  assert.equal(busqueda.get("part"), "snippet");
+  assert.equal(busqueda.get("fields"), "items(id/videoId)");
   assert.equal(busqueda.get("q"), "GTA 6");
   assert.equal(busqueda.get("order"), "viewCount");
   assert.equal(busqueda.get("type"), "video");

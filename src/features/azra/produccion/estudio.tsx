@@ -173,6 +173,8 @@ type Conexiones = {
   spotmi: string;
   geminiConfigurado: boolean;
   geminiHabilitado: boolean;
+  openai: boolean;
+  anthropic: boolean;
   modelo: string | null;
   astraLocal: boolean;
   claudeLocal: boolean;
@@ -246,6 +248,15 @@ export function EstudioProduccion({
   const [produccion, setProduccion] = useState<Produccion | null>(null);
   const produccionCargada = produccion !== null;
   const [conexiones, setConexiones] = useState<Conexiones | null>(null);
+  const disponibles = {
+              anthropic: Boolean(conexiones?.anthropic),
+              openai: Boolean(conexiones?.openai),
+              auto: Boolean(conexiones?.geminiHabilitado || conexiones?.anthropic || conexiones?.openai),
+              gemini: Boolean(conexiones?.geminiHabilitado),
+              astra: Boolean(conexiones?.astraLocal),
+              claude: Boolean(conexiones?.claudeLocal),
+  };
+
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -380,7 +391,7 @@ export function EstudioProduccion({
       );
     queueMicrotask(() => {
       setSeccion(pedida);
-      if (resultado && /^(instagram|facebook|tiktok):(ok|error)$/.test(resultado))
+      if (resultado && /^(instagram|facebook|tiktok|youtube):(ok|error)$/.test(resultado))
         setAvisoOAuth(resultado);
     });
     // El acceso (equipo) no cambia mientras la página está abierta.
@@ -581,13 +592,15 @@ export function EstudioProduccion({
       setEjecutandoId(a.id);
       try {
         const datos = await mutar(
-          { id: a.id, confirmar: true, ...cuentaYoutube() },
+          { id: a.id, confirmar: true, ...(a.conexionId ? { conexionId: a.conexionId } : cuentaYoutube()) },
           "/api/produccion/generar",
         );
         if (datos?.encargoId && datos.encargoId !== a.id) setDetalle(datos.encargoId);
         // Si falló, se recarga para ver el fallo que quedó en el historial (el resultado anterior se conserva).
-        if (!datos)
+        if (!datos) {
           setProduccion((await datosRespuesta(await fetch("/api/produccion"))).produccion);
+          if (a.conexionId) await recargarApps();
+        }
       } finally {
         setEjecutandoId(null);
       }
@@ -667,7 +680,7 @@ export function EstudioProduccion({
           ))}
         </span>
         <span className="ep-tarea-pie">
-          <span>{tr(`p_${encargo.proveedor}`)}</span>
+          <span>{encargo.agente === "virales" ? "YouTube" : tr(`p_${encargo.proveedor}`)}</span>
           <span>{encargo.fechaPrevista ? fecha(encargo.fechaPrevista) : tr("p_sinFecha")}</span>
         </span>
       </button>
@@ -1128,6 +1141,7 @@ export function EstudioProduccion({
           {!soloLectura && seccion === "equipo" && esPropietario && <SeccionEquipo tr={tr} />}
           {!soloLectura && seccion === "radar" && (
             <RadarViral
+              canOpenConnections={permitida("conexiones")}
               tr={tr}
               onIrALaboratorio={(nichoId, videoId) => {
                 setNichoLaboratorio(nichoId);
@@ -1229,6 +1243,12 @@ export function EstudioProduccion({
               <div className="ep-conexiones cx-galeria">
                 {/* Codex y Claude Code locales: estado comprobado, «Verificar» y «Probar respuesta» por separado. */}
                 <ConexionesIALocal tr={tr} onCambio={() => void cargar()} />
+                {(["anthropic", "openai"] as const).map((p) => (
+                  <article className="ep-conexion" key={p}>
+                    <div><h2>{tr(`p_${p}`)}</h2><p>{tr(conexiones?.[p] ? "p_habilitada" : "p_pendienteConexion")}</p>
+                    <details><summary>{tr("p_proveedor")}</summary><p>{tr(`p_${p}Ayuda`)}</p></details></div>
+                  </article>
+                ))}
                 {proveedores
                   .filter((p) => p === "gemini")
                   .map((proveedor) => (
@@ -1350,11 +1370,7 @@ export function EstudioProduccion({
                     ? "claude"
                     : "astra"
             }
-            disponibles={{
-              gemini: Boolean(conexiones?.geminiHabilitado),
-              astra: Boolean(conexiones?.astraLocal),
-              claude: Boolean(conexiones?.claudeLocal),
-            }}
+            disponibles={disponibles}
             onCerrar={() => setNuevo(null)}
             onCrear={async (contenido) => {
               const datos = await mutar({ accion: "crear", contenido });
@@ -1384,6 +1400,8 @@ export function EstudioProduccion({
             ocupado={ocupado}
             ejecutando={ejecutandoId === encargoDetalle.id}
             usosRestantes={null}
+            youtubeAccounts={permitida("conexiones") ? cuentasApp?.filter(c => c.canal === "youtube") ?? null : undefined}
+            refreshAccounts={permitida("conexiones") ? recargarApps : undefined}
             onAccion={(a) => void accionEncargo(a)}
             onEditar={(x) => abrir(x)}
             onCerrar={() => setDetalle(null)}
@@ -1613,7 +1631,7 @@ export function EstudioProduccion({
                       ))}
                     </select>
                   </label>
-                  <label>
+                  {editor.agente !== "virales" && <label>
                     {tr("p_proveedor")}
                     <select
                       aria-label={tr("p_proveedor")}
@@ -1628,7 +1646,7 @@ export function EstudioProduccion({
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </label>}
                 </div>
                 <fieldset>
                   <legend>{tr("p_canales")}</legend>
@@ -1831,8 +1849,8 @@ export function EstudioProduccion({
                   </button>
                 </div>
                 <div className="ep-gemini">
-                  <p>{tr(`p_${actual.proveedor}Ayuda`)}</p>
-                  {actual.proveedor !== "gemini" && actual.agente === "cazador" && (
+                  <p>{actual.agente === "virales" ? tr("ez_virales_costo") : tr(`p_${actual.proveedor}Ayuda`)}</p>
+                  {["astra","claude"].includes(actual.proveedor) && actual.agente === "cazador" && (
                     <p>{tr("p_localSinBusqueda")}</p>
                   )}
                   <label className="ep-checkbox">
@@ -1841,16 +1859,12 @@ export function EstudioProduccion({
                       checked={confirmarIA}
                       onChange={(e) => setConfirmarIA(e.target.checked)}
                     />
-                    {tr("p_confirmarProveedor")}
+                    {tr(actual?.agente === "virales" ? "ez_virales_confirmar" : "p_confirmarProveedor")}
                   </label>
                   <button
                     className="ep-boton"
                     disabled={
-                      !(actual.proveedor === "gemini"
-                        ? conexiones?.geminiHabilitado
-                        : actual.proveedor === "astra"
-                          ? conexiones?.astraLocal
-                          : conexiones?.claudeLocal) ||
+                      (actual.agente !== "virales" && !disponibles[actual.proveedor]) ||
                       !confirmarIA ||
                       Boolean(modificado) ||
                       ocupado
